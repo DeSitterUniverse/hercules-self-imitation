@@ -16,6 +16,8 @@ from .policy import Controller, History
 def probe(checkpoint, dataset, output, seed=83):
     """Ablate recent visual inputs one decision at a time without changing the rollouts."""
     policy = Controller(checkpoint)
+    if policy.head is not None:
+        raise ValueError("This three-frame ablation only supports the original CNN")
     vocabulary = {(m.key, m.direction, m.hold, m.lead): i for i, m in enumerate(policy.actions)}
     with np.load(dataset, allow_pickle=False) as data:
         images = data["images"]

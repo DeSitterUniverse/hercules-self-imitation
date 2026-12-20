@@ -1,0 +1,125 @@
+{
+  "seed": 57,
+  "trace": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "variations": [
+    {
+      "stage": 2,
+      "step": 624,
+      "kind": "delay",
+      "ticks": 3
+    },
+    {
+      "stage": 3,
+      "step": 897,
+      "kind": "wrong",
+      "ticks": 3
+    },
+    {
+      "stage": 4,
+      "step": 1340,
+      "kind": "delay",
+      "ticks": 3
+    },
+    {
+      "stage": 4,
+      "step": 1473,
+      "kind": "wrong",
+      "ticks": 9
+    },
+    {
+      "stage": 4,
+      "step": 1600,
+      "kind": "delay",
+      "ticks": 3
+    },
+    {
+      "stage": 5,
+      "step": 1870,
+      "kind": "release",
+      "ticks": 9
+    },
+    {
+      "stage": 6,
+      "step": 2043,
+      "kind": "delay",
+      "ticks": 3
+    },
+    {
+      "stage": 6,
+      "step": 2109,
+      "kind": "release",
+      "ticks": 9
+    },
+    {
+      "stage": 6,
+      "step": 2228,
+      "kind": "wrong",
+      "ticks": 9
+    },
+    {
+      "stage": 7,
+      "step": 2432,
+      "kind": "release",
+      "ticks": 9
+    },
+    {
+      "stage": 7,
+      "step": 2518,
+      "kind": "release",
+      "ticks": 3
+    },
+    {
+      "stage": 8,
+      "step": 2619,
+      "kind": "delay",
+      "ticks": 3
+    },
+    {
+      "stage": 8,
+      "step": 2642,
+      "kind": "wrong",
+      "ticks": 3
+    },
+    {
+      "stage": 8,
+      "step": 2790,
+      "kind": "wrong",
+      "ticks": 9
+    },
+    {
+      "stage": 9,
+      "step": 2823,
+      "kind": "release",
+      "ticks": 3
+    },
+    {
+      "stage": 9,
+      "step": 2881,
+      "kind": "wrong",
+      "ticks": 3
+    },
+    {
+      "stage": 9,
+      "step": 2972,
+      "kind": "release",
+      "ticks": 3
+    },
+    {
+      "stage": 9,
+      "step": 3077,
+      "kind": "delay",
+      "ticks": 3
+    }
+  ],
+  "decisions": 3267,
+  "stages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ]
+}

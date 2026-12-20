@@ -17,6 +17,7 @@ from torch import nn
 
 from .dataset import file_hash
 from .moves import Move
+from .temporal import TemporalHead, advance
 
 
 def frame(image):
@@ -204,12 +205,19 @@ class Controller:
     def __init__(self, checkpoint, neural_only=True, *, sample_seed=None):
         torch.set_num_threads(1)
         model = torch.load(checkpoint, weights_only=True, map_location="cpu")
-        if model["format"] not in ("exploration-v1", "vision-v1"):
+        if model["format"] not in ("exploration-v1", "vision-v1", "vision-gru-v1"):
             raise ValueError("Unknown model")
         self.actions = [Move(*v) for v in model["vocab"]]
         self.network = Vision(len(self.actions))
         self.network.load_state_dict(model["weights"])
         self.network.eval()
+        self.head = None
+        self.history = None
+        if model["format"] == "vision-gru-v1":
+            self.head = TemporalHead(len(self.actions))
+            self.head.load_state_dict(model["temporal"])
+            self.head.eval()
+            self.scale = model["scale"]
         self.neural_only = neural_only
         self.margin = model.get("margin", 0.0)
         if sample_seed is not None and (not neural_only or not self.margin):
@@ -234,6 +242,9 @@ class Controller:
     def choose(self, image):
         x = torch.from_numpy(self.hist.state(image)[None])
         z, scores = self.network(x)
+        if self.head is not None:
+            self.history = advance(self.history, z)
+            scores = scores + self.scale * self.head(self.history[:, :-1])
         if self.sampler is not None:
             options = (scores[0] >= scores.max() - self.margin).nonzero().flatten().tolist()
             label = self.sampler.choice(options) if len(options) > 1 else options[0]

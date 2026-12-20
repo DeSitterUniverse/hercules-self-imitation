@@ -1,0 +1,104 @@
+{
+  "seed": 57,
+  "trace": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "variations": [
+    {
+      "stage": 6,
+      "step": 2109,
+      "kind": "release",
+      "ticks": 9
+    },
+    {
+      "stage": 8,
+      "step": 2790,
+      "kind": "wrong",
+      "ticks": 9
+    },
+    {
+      "stage": 9,
+      "step": 2881,
+      "kind": "wrong",
+      "ticks": 3
+    }
+  ],
+  "decisions": 3247,
+  "stages": [
+    6,
+    8,
+    9
+  ],
+  "ram_differences": [
+    {
+      "step": 624,
+      "bytes": 754
+    },
+    {
+      "step": 897,
+      "bytes": 108
+    },
+    {
+      "step": 1340,
+      "bytes": 264
+    },
+    {
+      "step": 1473,
+      "bytes": 4940
+    },
+    {
+      "step": 1600,
+      "bytes": 578
+    },
+    {
+      "step": 1870,
+      "bytes": 473
+    },
+    {
+      "step": 2043,
+      "bytes": 479
+    },
+    {
+      "step": 2109,
+      "bytes": 0
+    },
+    {
+      "step": 2228,
+      "bytes": 1917
+    },
+    {
+      "step": 2432,
+      "bytes": 935
+    },
+    {
+      "step": 2518,
+      "bytes": 1074
+    },
+    {
+      "step": 2619,
+      "bytes": 456
+    },
+    {
+      "step": 2642,
+      "bytes": 806
+    },
+    {
+      "step": 2790,
+      "bytes": 0
+    },
+    {
+      "step": 2823,
+      "bytes": 1843
+    },
+    {
+      "step": 2881,
+      "bytes": 0
+    },
+    {
+      "step": 2972,
+      "bytes": 800
+    },
+    {
+      "step": 3077,
+      "bytes": 4929
+    }
+  ]
+}

@@ -1,27 +1,41 @@
-# Hercules · Self-imitation learning
+# Hercules
 
-A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlayStation. It learns from its own experiments in an emulator. At each decision it sees three grayscale images and picks a timed gamepad input.
+A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlayStation. It learns by imitating its own successful attempts in an emulator. At each decision it sees three grayscale images and picks a timed gamepad input.
 
-![Stage one gameplay with the model’s three inputs, chosen action and button timing](docs/media/policy.gif)
+![The Windows player in all ten stages of a single game, followed by the final score, credits and ending](docs/media/policy.gif)
 
-*Recorded at 2× playback speed. The input strip updates when the network makes a decision. The bar tracks how long the selected move lasts.*
+*Ten clips from one uninterrupted game. The player was set to 16× during capture. The GIF shows gameplay at 2× so you can follow the orange button presses and the three grayscale views behind each move.* [View a still](docs/media/player.png) · [See every stage clear](docs/RESULTS.md#full-campaign-in-the-player)
 
-[Quick start](#watch-the-model) · [Training guide](docs/AUTONOMOUS.md) · [Research notes](docs/AUTONOMOUS_RESEARCH.md) · [Evidence for every level](docs/RESULTS.md)
+[Run the player](#watch-the-model) · [Training](docs/TRAINING.md) · [Research](docs/RESEARCH.md) · [Campaign results](docs/RESULTS.md) · [Recovery experiments](docs/ROBUSTNESS.md)
 
-## Seven games, two learned paths
+## Eight games, two learned paths
 
-| Visual policy | Parameters | Timed actions | Full games won | Distinct paths |
-| --- | ---: | ---: | ---: | ---: |
-| [Campaign](checkpoints/campaign.pt) | 386,820 | 492 | 5 / 5 | 1 |
-| [Branches](checkpoints/branches.pt) | 391,077 | 525 | 2 / 2 | 2 |
+| Visual policy | Parameters | Timed actions | Headless wins | Player wins | Distinct paths |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Campaign](checkpoints/campaign.pt) | 386,820 | 492 | [5 / 5](results/campaign.json) | [1 / 1](results/player.json) | 1 |
+| [Branches](checkpoints/branches.pt) | 391,077 | 525 | [2 / 2](results/branches.json) | — | 2 |
 
-Each game started at BIOS with the default Medium difficulty and three lives. The host pressed Start to begin a new game. The policy took over at the playable opening and reached the ending with nine lives. The emulator disabled restores throughout each test.
+Each game started at BIOS on Medium with three lives. The host pressed Start to begin a new game. The policy took over at the playable opening and reached the ending with nine lives. The emulator disabled restores throughout each test.
 
-The second policy learned two successful continuations. Its runs agreed for 2,862 decisions before diverging in stage nine. Both reached the [final score](docs/media/proof/event-3241.png), [credits](docs/media/proof/credits.png) and [ending](docs/media/proof/the_end.png).
+In the Windows player, **all 3,244 decisions matched the headless campaign**. The model cleared the [tenth stage](docs/media/player/clear-10.png) and reached the [credits](docs/media/player/credits.png) and [ending](docs/media/player/the_end.png) without losing a life.
+
+The second policy learned two successful continuations. Its runs agreed for 2,862 decisions before diverging in stage nine.
 
 ![Two stage-nine paths with distinct game phases and total decision counts](docs/media/paths.png)
 
-**What the wins establish.** The emulator is deterministic. Every observation and action matched one of two training histories. These trials demonstrate reproducible play from a fixed start. Recovery from unfamiliar situations remains an open question.
+The emulator is deterministic. Every observation and action in these eight games matched one of two training histories. These trials demonstrate reproducible play from a fixed start.
+
+## What happens after a wrong input?
+
+Adding a short visual memory improved recovery from **13 to 16 out of 52** controller errors that immediately changed the screen. All three extra recoveries followed a wrong-direction input. Training on recovery examples and fine-tuning with PPO produced the same 16 recoveries.
+
+![Stage one, synchronized from power-on. After the same six-frame error, the CNN matches none of the next eight reference decisions and the recurrent model matches seven.](docs/media/recovery.gif)
+
+*One of the three improvements, shown at 2× speed. Each mark compares the screen and game state after a decision with the clean run. Moves can last different numbers of frames.*
+
+All three recurrent models also finished the clean game. When asked to take over on the other stage-nine route, [only the model trained on both paths cleared it](docs/ROBUSTNESS.md#could-the-models-take-over-on-the-other-route). The [full report](docs/ROBUSTNESS.md) covers all 348 fault trials, longer tests from power-on and two attempts to learn from empty archives.
+
+**Can perfect training accuracy predict a win?** Two new CNNs learned [different variations on the campaign](docs/ROBUSTNESS.md#alternative-demonstrations) with zero training errors. One cleared three stages. The other finished all ten.
 
 ## How it learns
 
@@ -48,7 +62,20 @@ uv sync --frozen
 uv run --frozen python -m hercules play
 ```
 
-The default player uses [campaign.pt](checkpoints/campaign.pt). Add `--speed 4` for four times normal speed or `--headless` for unpaced evaluation. The window is silent. Press Q or Escape to close it. A normal playthrough takes about 62 minutes including the title screens and credits.
+The player starts [campaign.pt](checkpoints/campaign.pt) from power-on. The host selects New Game. The controller display comes to life when the network takes over. The window is silent. A normal playthrough takes about 62 minutes including the title screens and credits. Add `--speed 4` to start at 4× or `--headless` to run without a window or playback delay.
+
+| Control | Action |
+| --- | --- |
+| Space | Pause or resume |
+| Right arrow | Finish the current move and pause. Press again for the next move. |
+| 1, 2, 4 | Change playback speed. The toolbar also offers half speed. |
+| I | Hide or show the input panel |
+| S | Save a PNG of the player in the trial’s `screenshots/` folder |
+| F, F11 or double-click | Toggle full-screen gameplay |
+| Esc | Leave full screen or close the window |
+| Q | Quit |
+
+For example, `uv run --frozen python -m hercules play --folder runs/demo` saves player captures in `runs/demo/trial-000/screenshots/`. The evaluator keeps the original game images separately for [verification](#verify-a-model).
 
 [branches.pt](checkpoints/branches.pt) learned from two successful explorations. The seed is only consulted when the network gives multiple actions sufficiently similar scores. To try its two learned continuations, use the same command with seeds 0 and 1.
 
@@ -71,7 +98,7 @@ The evaluator saves event screenshots, per-decision traces and a summary. A win 
 uv run --frozen python -m hercules learn runs/new --workers 8
 ```
 
-This is a long-running experiment. It searches until it finds the end, collects the examples again from a fresh boot, trains an image policy and checks it on three fresh games. Use an empty directory to start over. Use the same directory to resume exploration. To bound the initial search, add `--batches 1 --rounds 100`. Further details and the individual training commands are in [the training guide](docs/AUTONOMOUS.md).
+The search can take a long time or stall. After discovering the ending, the trainer collects examples from a fresh boot, trains an image policy and checks it on three new games. Use an empty directory to start over or the same directory to resume. To bound the initial search, add `--batches 1 --rounds 100`. The [training guide](docs/TRAINING.md) also covers recurrent training and PPO. The [research notes](docs/RESEARCH.md) explain where each approach helped and where it failed.
 
 ## Development checks
 

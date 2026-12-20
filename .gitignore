@@ -15,6 +15,11 @@ __pycache__/
 *.pt
 !checkpoints/campaign.pt
 !checkpoints/branches.pt
+!checkpoints/history.pt
+!checkpoints/recovery.pt
+!checkpoints/ppo.pt
+!checkpoints/matched.pt
+!checkpoints/variation.pt
 *.pth
 *.wbx.*
 *.mcr

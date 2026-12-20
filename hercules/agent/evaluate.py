@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import asdict
 from pathlib import Path
 
@@ -80,16 +81,14 @@ def evaluate(
             raise ValueError("Policy changed during evaluation")
         seed = None if sample_seed is None else sample_seed + trial
         controller = Controller(checkpoint, neural_only=not memory, sample_seed=seed)
+        root = folder / f"trial-{trial:03}"
+        root.mkdir(exist_ok=True)
         viewer = None
         if speed is not None:
             from ..play import Viewer
 
-            if speed <= 0:
-                raise ValueError("Playback speed must be positive")
-            viewer = Viewer(speed)
-        root = folder / f"trial-{trial:03}"
-        root.mkdir(exist_ok=True)
-        with Game(paths, forward_only=True, display=viewer) as game:
+            viewer = Viewer(speed, checkpoint, root, seed)
+        with viewer or nullcontext(), Game(paths, forward_only=True, display=viewer) as game:
             w = new_game(game)
             digest = hashlib.sha256()
             events = [dict(step=-1, **w.summary(), **w.engine())]
@@ -99,6 +98,9 @@ def evaluate(
                 image = picture(game)
                 move = controller.choose(image)
                 # The readout is exclusively for logging. The controller gets only pixels.
+                if viewer:
+                    stage = min(10, len(progress(events)["advanced"]) + 1)
+                    viewer.begin(step, stage, game.frame, move, controller.hist.images)
                 game.step(move.inputs())
                 nxt = measure(game)
                 row = dict(step=step, move=asdict(move), **nxt.summary(), **nxt.engine())
@@ -149,10 +151,8 @@ def evaluate(
             (root / "trace.json").write_text(json.dumps(rows))
             (root / "report.json").write_text(json.dumps(report, indent=2))
             print("evaluated", trial, len(rows), report["last"], report["trace"], flush=True)
-        if viewer:
-            if report["won"]:
-                cv2.waitKey(3000)
-            cv2.destroyAllWindows()
+            if viewer and report["won"]:
+                viewer.finish()
         return report
 
     if workers == 1:
