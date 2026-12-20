@@ -21,7 +21,7 @@ The [paired trial records](../results/robustness/paired.json) show the same thre
 
 ![Three simultaneous stage-one runs showing a clean game and two responses to a six-frame directional error](media/recovery.gif)
 
-*The runs share the same clock. After the fault each block compares one decision with the corresponding clean decision. Green indicates a match, gold a difference. The two models can choose moves of different lengths. The animation shows the first eight decisions at 2× speed.*
+*The runs share the same clock. After the fault each block compares one decision with the corresponding clean decision. A checkmark indicates a match and a cross indicates a difference. The two models can choose moves of different lengths. The animation shows the first eight decisions at 2× speed.*
 
 In a [second test](../results/robustness/power-on.json), each trial ran directly from BIOS. We injected an error on decision 96, the earliest held-out site, then watched up to 64 more decisions. Every model matched all 64 in the clean control and after early release.
 
@@ -87,7 +87,7 @@ The second CNN finished with nine lives and 124 health. It changed the controlle
 
 ## Reproduce
 
-Follow the [Windows setup](../README.md#watch-the-model) on the `experiments/robustness` branch. To check the released recurrent models from power-on, use a fresh directory for each. These commands need no training archive.
+Follow the [Windows setup](../README.md#watch-the-model) on the `experiments/robustness` branch. The [training guide](TRAINING.md) covers the individual steps. The [research notes](RESEARCH.md) explain how to interpret these tests. To check the released recurrent models from power-on, use a fresh directory for each. These commands need no training archive.
 
 ```powershell
 foreach ($name in "history", "recovery", "ppo") {
