@@ -1,43 +1,77 @@
-# Learning a complete game without a route
+# What the Hercules policies learned
 
-## What was tested in Hercules
+A controller can finish the game from power-on and still lose a life one move after another controller hands it the game. The distinction matters when interpreting a perfect record on the default start.
 
-The [implemented learner](TRAINING.md) combines a search archive with a visual imitation policy. The archive follows the main idea in [First return, then explore](https://arxiv.org/abs/2004.12919). An emulator can return to a discovery during training, so expensive early successes need not be rediscovered every time a later jump fails. The separation of a search process and a trained policy is motivated by [Expert Iteration](https://arxiv.org/abs/1705.08439). The current trainer learns from its own gamepad trials. It uses relative opponent positions, observed changes to health and items, and diversity among surviving outcomes.
+[Training guide](TRAINING.md) · [Campaign audits](RESULTS.md) · [Experiment protocol and results](ROBUSTNESS.md)
 
-The most useful distinction in these experiments was between immediate effects and delayed effects. A greedy choice that preserved health for 96 frames could commit the player to a fall a few frames later. Retrying at shorter intervals and retaining several visually different survivors helped the trainer get through both running and flying sections. Rewards at approximately regular distances in one encounter supported fitting a one-dimensional spatial pattern. A later opponent could disappear from the active sprite list while remaining visible in the target list. Including that second source during training enabled the explorer to learn repeated hits.
+## Three different questions
 
-The [evaluation protocol](RESULTS.md) separates exploration from deployment. A policy can reproduce a successful run on a deterministic console while being highly sensitive to a different recent observation. This is why the audit compares completed games with training trajectories and the visual probe measures dependence on frame history. The remaining sections describe the research behind the design and possible follow-up experiments.
+| Question | Test | What happened |
+| --- | --- | --- |
+| Can a trained controller finish the game? | Start a new Medium game from BIOS with restores disabled. Require all ten visible clears and both ending cards. | The [campaign CNN](../results/campaign.json) won 5/5 and the [two-path CNN](../results/branches.json) won 2/2. The seven games followed two training histories. |
+| Can it recover from an unfamiliar input? | Change one move at each of 29 held-out locations, then let the model play. | Of the 52 cases that changed the next view, the CNN recovered in 13. Adding visual memory raised that to 16. |
+| Can an empty training archive produce another winner? | Give two searches different seeds and three batches each. | [Both searches](../results/robustness/cold-starts.json) paused in stage one. Neither reached policy training within that budget. |
 
-## Original research plan
+## How the agent finds examples
 
-**Recommendation.** Use the emulator to discover which actions open up new possibilities. Keep snapshots of those discoveries during training. Teach a controller to reach them from varied circumstances, then test it with the snapshot interface disabled. The proposals below are experiments for Hercules. The cited results come from other environments.
+The [explorer](../hercules/agent/search.py) tries gamepad inputs from its own emulator snapshots. A failed jump late in a run can be retried from a nearby discovery. That choice draws on [Go-Explore](https://arxiv.org/abs/2004.12919). Separating the explorer from the network that learns its moves follows the idea behind [Expert Iteration](https://arxiv.org/abs/1705.08439).
 
-The earlier Level 1 audit illustrates the main risk. All 30 wins followed one of 13 training trajectories after the first move. A different test without the opening timing check yielded five wins in nine attempts. The previous trainer also supplied navigation objectives. A fresh experiment should exclude that trainer, its weights, old action sequences, and intermediate saves. Start at a new game. A common controller interface, observable outcomes and a verified ending detector are useful across levels. Keep level numbers, coordinate targets and prescribed solutions out of action selection.
+Training has access to images and read-only game state. The explorer measures movement, pickups, damage and survival. It remembers which actions worked near opponents at similar relative positions. Slow interactions can require multiple moves before a health bar changes. During scrolling sections, keeping several surviving branches gives the trainer more choices when a seemingly safe move leads to a later fall.
 
-## Where to spend the emulator budget
+The [collector](../hercules/agent/dataset.py) pairs the screen **before** each decision with the move the agent took. A [convolutional neural network](../hercules/agent/policy.py) learns those labels. At play time it receives three 64 × 48 grayscale views. The network has no stage number, timer, coordinates or emulator restore command. The player window displays the chosen buttons and input images after the choice.
 
-The earlier benchmark recorded 716,826 action and waiting ticks in 363.55 seconds across ten workers, about 1,972 ticks per second in aggregate. At that rate, 100 million ticks take about 14 hours. Branching, rendering, compression and training change this rate. Measure the actual total, including rejected branches.
+## How much history helps
 
-The [released Go-Explore configuration](https://github.com/uber-research/go-explore/tree/master/robustified) describes a two-billion-frame Atari exploration experiment using downscaled images. The [2026 Go-With-Uncertainty preprint, Appendix A.5](https://arxiv.org/pdf/2603.22273#page=22) reports 128 rollout CPUs plus a coordinator CPU and a TPU per Montezuma experiment. Borrow the search methods first. Test whether a neural novelty predictor earns its cost against cheap visit counts at equal wall time.
+An [offline test](../results/vision.json) repeated the latest image in all three channels. Agreement with the campaign model’s own training moves fell from 3,244 to 1,211. Replacing all three images with blank frames left eight matches. This measures dependence on visual information. It does not tell us whether the agent could survive the next move.
 
-## Find useful branches
+For the [controller experiments](ROBUSTNESS.md#protocol), we changed an input in the emulator itself. We reserved 29 sites across all ten stages and trained on 57 others. The models had seen the clean route at every site. The held-out variables were the error location and duration. Each model faced a delay, early release and wrong direction at every test site. All four saw the same 87 cases.
 
-1. **Remember two scales of state.** Group visually similar observations into coarse cells using a small, quantized grayscale image. Keep recent motion and persistent changes as finer distinctions. A cell should retain a few alternatives when they have different resources or lead to different successors. Store immutable parent links and timed inputs separately from snapshots so replacing a cell never rewrites its descendants. Cache frequently used snapshots and reconstruct older states from a nearby ancestor when memory runs short. Check the reconstructed observation before expanding it. [Go-Explore](https://arxiv.org/pdf/2004.12919#page=5) adapts image resolution to avoid both excessive collisions and one cell per frame. Its [archive implementation](https://github.com/uber-research/go-explore/blob/master/robustified/goexplore_py/goexplore.py#L155-L175) tracks visitation, selection, trajectory length and restoration data separately.
+The baseline had to match both the reference image and measured state on the last three of eight decisions after a visible error. We used the same rule for three additional policies.
 
-2. **Filter distractions.** At sampled snapshots, compare two inputs and neutral over equal durations. Check again after the same brief release. Favor features that change differently across inputs and persist after release. Downweight animation, clocks and counters that drift equally under neutral. Keep a separate record of slowly changing features for delayed effects. If using read-only RAM during training, infer useful variables again when their behavior changes and declare this privileged information in reports. Treat a new value as an exploration opportunity until it predicts progress. [Contingency-aware exploration](https://arxiv.org/abs/1811.01483) and [Never Give Up](https://arxiv.org/abs/2002.06038) learn action-sensitive visual features. The paired emulator probe is a cheaper hypothesis to test here.
+| Change to the campaign CNN | Eight-decision recoveries | Clean campaign |
+| --- | ---: | ---: |
+| Original three views | 13/52 | [5/5](../results/campaign.json) |
+| Add a gated recurrent unit (GRU) | 16/52 | [1/1](../results/robustness/history-forward.json) |
+| Fit the GRU with recovery examples | 16/52 | [1/1](../results/robustness/recovery-forward.json) |
+| Fine-tune the original GRU with PPO | 16/52 | [1/1](../results/robustness/ppo-forward.json) |
 
-3. **Expand stalled areas in several directions.** At each coarse cell maintain a local table of the shallowest depth at which each feature took each value. Retain a candidate that introduces a new value or reaches it in fewer steps. A change in posture or an interaction can justify a detour even if movement reverses. On a plateau, try a small set of feature pairs and some unpruned, longer rollouts. Individual features can miss prerequisites that matter only together. This adapts [width-based simulator planning](https://ijcai.org/proceedings/2015/230) and [hierarchical rollout search, Algorithm 3](https://arxiv.org/pdf/2101.06177#page=5).
+The [recurrent head](../hercules/agent/temporal.py) adds information from six preceding feature vectors. It can use up to nine views. All three gains came after wrong-direction inputs, one each in stages 1, 3 and 6. The [paired trials](../results/robustness/paired.json) share starting points within a deterministic game, so a three-case gain is limited evidence.
 
-4. **Keep alternatives alive.** Run short independent branches from promising parents. Save a branch immediately after a rare, persistent event. Replace a failed branch with a survivor, keeping the other survivors independent. If all continuations fail, sample ancestors at different depths. The [Go-With-Uncertainty algorithm](https://arxiv.org/pdf/2603.22273#page=6) prioritizes reward and breaks ties with uncertainty. Here, retain an additional sample of rarely selected cells to escape deceptive rewards. [Agent57](https://arxiv.org/pdf/2003.13350#page=5) adapts exploration choices using a sliding-window bandit. A small local version could allocate trials among short probes, longer holds and learned moves by their recent rate of confirmed discoveries per emulated tick.
+The [recovery search](../results/robustness/corrections.json) contributed 191 new examples at 18 locations. In every retained recovery, the original follow-up moves worked from a changed screen history. The agent got more examples of familiar responses. It did not discover a new first response in that sample.
 
-## Learn actions and assign credit
+The [PPO run](../results/robustness/ppo.json) used 1,234 sampled decisions over eight updates. It fine-tuned the GRU using [clipped policy updates](https://arxiv.org/abs/1707.06347) and [generalized advantage estimation](https://arxiv.org/abs/1506.02438). The reward favored returning to the familiar path. In a [64-decision test from power-on](../results/robustness/power-on.json), only PPO survived a particular stage-one delay. It finished with 26 health and matched none of the 64 reference states. A strict path comparison can miss a useful alternative. One trial cannot establish that PPO generally improves survival.
 
-Begin with legal button combinations, releases and sampled hold lengths. Allow both short taps and sustained inputs. The [Go-Explore sampler](https://github.com/uber-research/go-explore/blob/master/robustified/goexplore_py/explorers.py#L22-L40) uses a geometric repetition count. [Action Grammar RL](https://arxiv.org/pdf/1910.02876#page=3) extracts recurring sequences from the agent's own best attempts. Try promoting two to four consecutive inputs when they recur across independently successful branches more often than on failed ones. Count shared prefixes once. Mutate the hold lengths, test reuse in different cells, and keep the primitive controls available.
+## What happened on an unfamiliar route
 
-Compare alternatives from the same parent with equal tick budgets. Save actions leading to sustained improvements, discount ties and keep the observations preceding a delayed outcome. For a value learner with per-tick discount `γ`, a move lasting `k` ticks uses `γ^k` on the successor value, with rewards discounted within the move. See [Sutton, Precup and Singh, equations 6–7](https://ics.uci.edu/~dechter/courses/ics-295/winter-2018/papers/Sutton-Precup-Singh-AIJ99.pdf#page=9). A failed attempt can still supply a local training example for reaching a state it actually reached, following [Hindsight Experience Replay](https://arxiv.org/abs/1707.01495). Keep those local targets separate from game completion.
+The two learned paths share 2,862 decisions. The [handoff test](../results/robustness/transfer.json) used the two-path controller to take the other route through stage nine. We gave each recipient the same game snapshot and eight preceding images.
 
-## Train recovery and verify the result
+- After the first different move, all four single-route policies lost a life on their first decision. The two-path controller cleared the stage in 262 decisions.
+- At the first unfamiliar phase, the single-route policies lasted four to six decisions before a life loss. The two-path controller cleared in 229.
 
-Start practice shortly before a discovered outcome. Perturb button durations and starting conditions, then move the practice point earlier as the policy succeeds. This adapts the [backward curriculum](https://arxiv.org/pdf/1812.03381#page=2) to the agent's own discoveries. Run the current policy, branch near failures during training and add successful corrections to its dataset. Confirm that a correction can continue beyond the apparent recovery. This uses the learner's own state distribution as in [DAgger](https://arxiv.org/pdf/1011.0686#page=4). Let the trained policy propose moves in future searches, while retaining independent exploration, as motivated by [Expert Iteration](https://arxiv.org/abs/1705.08439).
+The two successful controls reached the same score screen. These are local tests of a particular route. Training on both routes also changed the action vocabulary, so the experiment cannot isolate which training difference mattered most.
 
-Freeze the model and predeclare the trial conditions before scoring. Count only uninterrupted new-game runs through the actual ending. Report failures, lives used, total ticks, exact agreement with training sequences and the number of distinct successes. Separately test unseen mid-game input delays, blank observations and replay of one fixed winning sequence. Starting delays alone can preserve deterministic play. [Machado et al., section 5](https://arxiv.org/pdf/1709.06009#page=10) examine how disturbances during play distinguish a memorized sequence from a controller using feedback. To establish that the system can *learn* repeatedly, rerun training from empty archives with independent seeds and report those outcomes separately from repeated games by a single model.
+## Why a local recovery can fail later
+
+The [first composed dataset](../results/robustness/variation.json) combined 18 variations across eight stages. Each returned to the same three final color observations and measured game states after a short trial. The CNN classified every training example correctly. In [actual play](../results/robustness/variation-forward.json), it cleared three stages and lost six lives in stage four.
+
+Two checks helped explain the gap.
+
+1. In [15 of the 18 cases](../results/robustness/matched.json), some bytes in main memory still differed from the clean run.
+2. Replaying each variation separately with the original follow-up controls produced [four later visual differences](../results/robustness/drift.json) within 96 decisions. One stage-four difference reappeared after 23 decisions. All four had failed the memory check.
+
+Keeping only the three exact memory matches yielded a [new CNN that finished](../results/robustness/matched-forward.json). Its pad inputs differed from the original on 21 frames. All ten clear screens appeared at the original times. This is a small variation on a known route. Main memory does not contain the entire emulator state, and filtering also reduced the number of changes from 18 to three.
+
+## Can the search start over?
+
+The original campaigns grew across multiple search batches while the explorer was under development. In the [cold-start tests](ROBUSTNESS.md#starting-without-demonstrations), seeds 37 and 79 accumulated roughly 914,000 and 757,000 search frames respectively. Both stopped in stage one.
+
+One issue was how early the search judged an interaction. The [revised explorer](../hercules/agent/recover.py) tries moving back to the obstruction to see whether it can now pass. It also gives all four follow-up patterns a chance within its retry budget. Retesting the two saved positions helped seed 79 extend its path from 133 to 291 decisions. Seed 37 remained blocked. These positions informed development, so the next reliability test needs new seeds.
+
+## Experiments still to run
+
+The following ideas are proposals. The measurements above come from the implementation in this repository.
+
+- **Repeat discovery under a fixed budget.** Count emulator frames spent on rejected branches, elapsed time, stages reached and uninterrupted wins for every seed. Compare visit counts with [width-based planning](https://arxiv.org/abs/2101.06177) or [uncertainty-guided search](https://arxiv.org/abs/2603.22273). Test whether adaptive allocation across short and long rollouts, as in [Agent57](https://arxiv.org/abs/2003.13350), earns its cost.
+- **Find actions that matter.** Compare neutral and active inputs from the same snapshots. Use [contingency-aware exploration](https://arxiv.org/abs/1811.01483) or [Never Give Up](https://arxiv.org/abs/2002.06038) as baselines. Test [learned action sequences](https://arxiv.org/abs/1910.02876) only when several independent branches support them.
+- **Teach different responses.** Start practice near failures and move earlier as the agent improves, following the idea of a [backward curriculum](https://arxiv.org/abs/1812.03381). Search from states the policy actually visits, following [DAgger](https://arxiv.org/abs/1011.0686). Track whether any new response reaches a later clear. [Hindsight experience replay](https://arxiv.org/abs/1707.01495) suggests a way to retain progress toward shorter goals.
+- **Score progress as well as agreement.** Compare equal numbers of changes with and without the memory filter. Hold out routes, repeat disturbances from power-on and measure later stage clears alongside exact recovery. The [Arcade Learning Environment evaluation study](https://arxiv.org/abs/1709.06009) discusses why testing only a fixed start can be misleading.
