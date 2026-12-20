@@ -6,7 +6,7 @@ A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlaySt
 
 *Recorded at 2× playback speed. The input strip updates when the network makes a decision. The bar tracks how long the selected move lasts.*
 
-[Quick start](#watch-the-model) · [Training guide](docs/AUTONOMOUS.md) · [Research notes](docs/AUTONOMOUS_RESEARCH.md) · [Evidence for every level](docs/RESULTS.md)
+[Quick start](#watch-the-model) · [Training guide](docs/TRAINING.md) · [Research notes](docs/RESEARCH.md) · [Evidence for every level](docs/RESULTS.md)
 
 **Experiments branch** · [Can the agent recover from a mistake?](#what-happens-after-a-wrong-input) · [Results and reproduction guide](docs/ROBUSTNESS.md)
 
@@ -86,7 +86,7 @@ The evaluator saves event screenshots, per-decision traces and a summary. A win 
 uv run --frozen python -m hercules learn runs/new --workers 8
 ```
 
-This is a long-running experiment. It searches until it finds the end, collects the examples again from a fresh boot, trains an image policy and checks it on three fresh games. Use an empty directory to start over. Use the same directory to resume exploration. To bound the initial search, add `--batches 1 --rounds 100`. Further details and the individual training commands are in [the training guide](docs/AUTONOMOUS.md).
+This is a long-running experiment. It searches until it finds the end, collects the examples again from a fresh boot, trains an image policy and checks it on three fresh games. Use an empty directory to start over. Use the same directory to resume exploration. To bound the initial search, add `--batches 1 --rounds 100`. Further details and the individual training commands are in [the training guide](docs/TRAINING.md).
 
 ## Development checks
 

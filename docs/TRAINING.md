@@ -1,6 +1,6 @@
 # Training from power-on
 
-The [campaign learner](../hercules/agent) plays the US v1.1 PlayStation disc in BizHawk's Nymashock core. See the [setup instructions](../README.md) and [research notes](AUTONOMOUS_RESEARCH.md). It starts a new game at the title screen. Training can branch from its own emulator snapshots. The gamepad is the only way the agent changes gameplay.
+The [campaign learner](../hercules/agent) plays the US v1.1 PlayStation disc in BizHawk's Nymashock core. See the [setup instructions](../README.md) and [research notes](RESEARCH.md). It starts a new game at the title screen. Training can branch from its own emulator snapshots. The gamepad is the only way the agent changes gameplay.
 
 ## What learns
 
