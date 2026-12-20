@@ -8,7 +8,7 @@ A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlaySt
 
 [Quick start](#watch-the-model) · [Training guide](docs/AUTONOMOUS.md) · [Research notes](docs/AUTONOMOUS_RESEARCH.md) · [Evidence for every level](docs/RESULTS.md)
 
-**Experiments branch** · [Controller faults, recovery demonstrations, visual memory and PPO](docs/ROBUSTNESS.md). The original two models and their campaign results below are unchanged.
+**Experiments branch** · [Can the agent recover from a mistake?](#what-happens-after-a-wrong-input) · [Results and reproduction guide](docs/ROBUSTNESS.md)
 
 ## Seven games, two learned paths
 
@@ -23,7 +23,19 @@ The second policy learned two successful continuations. Its runs agreed for 2,86
 
 ![Two stage-nine paths with distinct game phases and total decision counts](docs/media/paths.png)
 
-**What the wins establish.** The emulator is deterministic. Every observation and action matched one of two training histories. These trials demonstrate reproducible play from a fixed start. Recovery from unfamiliar situations remains an open question.
+The emulator is deterministic. Every observation and action in these seven games matched one of two training histories. These trials demonstrate reproducible play from a fixed start.
+
+## What happens after a wrong input?
+
+Adding a short visual memory improved recovery from **13 to 16 out of 52** controller errors that immediately changed the screen. All three extra recoveries followed a wrong-direction input. Training on recovery examples and fine-tuning with PPO produced the same 16 recoveries.
+
+![Stage one, synchronized from power-on. After the same six-frame error, the CNN matches none of the next eight reference decisions and the recurrent model matches seven.](docs/media/recovery.gif)
+
+*One of the three improvements, shown at 2× speed. Each block compares the screen and game state after a decision with the clean run. Green indicates a match and gold indicates a difference. Moves can last different numbers of frames.*
+
+All three recurrent models also finished the clean game. When asked to take over on the other stage-nine route, [only the model trained on both paths cleared it](docs/ROBUSTNESS.md#could-the-models-take-over-on-the-other-route). The [full report](docs/ROBUSTNESS.md) covers all 348 fault trials, longer tests from power-on and two attempts to learn from empty archives.
+
+**Can perfect training accuracy predict a win?** Two new CNNs learned [different variations on the campaign](docs/ROBUSTNESS.md#alternative-demonstrations) with zero training errors. One cleared three stages. The other finished all ten.
 
 ## How it learns
 
@@ -40,6 +52,7 @@ Supply your own US scph5501 firmware and single-track US v1.1 disc image. These 
 ```powershell
 git clone https://github.com/DeSitterUniverse/hercules-self-imitation.git
 cd hercules-self-imitation
+git switch experiments/robustness
 Copy-Item .env.example .env
 ```
 

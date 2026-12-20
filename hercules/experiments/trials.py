@@ -94,6 +94,11 @@ class Episode:
     rewards: list[float] = field(default_factory=list)
     old_logp: list[float] = field(default_factory=list)
     overrun: bool = False
+    first_late_change: int | None = None
+
+    @property
+    def deviated(self):
+        return self.changed or self.first_late_change is not None
 
     @property
     def aligned(self):
@@ -108,6 +113,7 @@ class Episode:
             kind=self.case.kind,
             ticks=self.case.ticks,
             changed=self.changed,
+            first_visual_change=0 if self.changed else self.first_late_change,
             aligned=self.aligned,
             survived=self.survived,
             overrun=self.overrun,
@@ -181,7 +187,9 @@ def rollout(game, ref, case, choose):
         status, _ = game.step(move.inputs())
         after = measure(game)
         image = frame(picture(game))
-        _, match, reward = compare(ref, step, image, after)
+        visible, match, reward = compare(ref, step, image, after)
+        if not visible and not episode.changed and episode.first_late_change is None:
+            episode.first_late_change = offset
         episode.matched.append(match)
         if not status.health or after.lives < lives:
             episode.rewards.append(-5.0)
@@ -206,6 +214,8 @@ def aggregate(episodes):
         changed=len(changed),
         aligned=sum(e.aligned for e in episodes),
         recovered=sum(e.aligned for e in changed),
+        delayed_changes=sum(not e.changed and e.deviated for e in episodes),
+        delayed_recoveries=sum(not e.changed and e.deviated and e.aligned for e in episodes),
         survived=sum(e.survived and not e.overrun for e in episodes),
         changed_survived=sum(e.survived and not e.overrun for e in changed),
         overrun=sum(e.overrun for e in episodes),

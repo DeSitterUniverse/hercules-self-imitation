@@ -9,7 +9,7 @@ from dataclasses import asdict
 import cv2
 
 from .moves import DOWN, L1, LEFT, PUNCH, R1, RIGHT, SWORD, UP, Move
-from .search import Node, context, snapshot, value
+from .search import Node, context, interaction_offsets, interactions, snapshot, value
 from .world import measure
 
 
@@ -104,10 +104,47 @@ def options(rng):
     ]
     continuations = [(Move("jump", RIGHT, k),) * n for k, n in [(32, 4), (72, 3), (118, 2)]]
     continuations.append((Move("move", RIGHT, 80),) * 2)
-    for j in range(3):
-        for m in probes:
-            follow = continuations[j] if j < 2 else rng.choice(continuations)
-            yield (m,) + follow
+    # Cover all continuation types early, then try every remaining pairing.
+    rng.shuffle(continuations)
+    for offset in range(len(continuations)):
+        for i, move in enumerate(probes):
+            yield (move,) + continuations[(i + offset) % len(continuations)]
+
+
+def follow_through(search, node):
+    """Test whether a distant interaction opens a previously blocked passage."""
+    if not interaction_offsets(node.world):
+        return None
+    settled = search.expand(node, [(Move("move", RIGHT, 90),)], 0)
+    if not settled:
+        return None
+    goal = node.world.x + 64
+    if settled.world.finished or settled.world.x > goal:
+        return settled
+    n = len(search.games)
+    for dx in interaction_offsets(settled.world)[:4]:
+        # Allow time to get back to the original obstacle, then test for passage.
+        travel = Move("move", RIGHT, 80 + max(0, round(-dx / 4)))
+        plans = [(*plan, travel) for plan in interactions(dx, search.rng)]
+        for offset in range(0, len(plans), n):
+            if (search.folder / "stop").exists():
+                return None
+            batch = plans[offset : offset + n]
+            jobs = [(j, settled, p) for j, p in enumerate(batch)]
+            outcomes = list(search.pool.map(search.trial, jobs))
+            search.round += 1
+            search.frames += sum(m.frames for p in batch for m in p)
+            winners = []
+            for j, stages in enumerate(outcomes):
+                if stages:
+                    end = stages[-1][-1]
+                    if end.finished or end.x > goal:
+                        winners.append((end.finished, end.health, end.x, j))
+            if winners:
+                j = max(winners)[-1]
+                stages = outcomes[j]
+                return snapshot(search.games[j], stages[-1][-1], extend(settled.history, stages))
+    return None
 
 
 def recover(search, node, limit=108):
@@ -115,7 +152,7 @@ def recover(search, node, limit=108):
     from .interaction import departure
     from .lanes import side_paths
 
-    option = departure(search, node)
+    option = departure(search, node) or follow_through(search, node)
     if option:
         return option
     option = side_paths(search, node)
@@ -142,6 +179,11 @@ def recover(search, node, limit=108):
     option = recover_altitude(search, node)
     if option:
         return option
+    return retry_approach(search, node, limit)
+
+
+def retry_approach(search, node, limit=108):
+    """Reconsider the timing of a blocked approach from earlier discoveries."""
     goal = node.world.x
     n = len(search.games)
     trials = 0
@@ -176,7 +218,7 @@ def recover(search, node, limit=108):
                 seen.add(key)
             if not use:
                 continue
-            programs = list(options(search.rng))[:11]
+            programs = list(options(search.rng))
             plans = [
                 (o, p)
                 for group in range(0, len(programs), n)

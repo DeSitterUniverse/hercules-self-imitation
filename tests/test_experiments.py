@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import random
+import zlib
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,16 +12,131 @@ import numpy as np
 import pytest
 import torch
 
+from hercules.agent.moves import Move
 from hercules.agent.policy import Controller, History, Vision
+from hercules.agent.recover import follow_through, options
+from hercules.agent.search import interaction_offsets
 from hercules.agent.temporal import HISTORY, TemporalHead, advance, windows
 from hercules.agent.world import World
 from hercules.experiments.disturb import disturb
+from hercules.experiments.diversify import choose_sites, ram_difference
 from hercules.experiments.learning import Reference, fit
 from hercules.experiments.ppo import advantages, clipped
 from hercules.experiments.reference import KINDS
 from hercules.experiments.reference import windows as sites
+from hercules.experiments.transfer import first_split
 from hercules.experiments.trials import Case, Episode, aggregate, cases, compare, logits
 from hercules.sim import JUMP, LEFT, RIGHT
+
+
+def test_recovery_budget_exercises_all_continuations():
+    plans = list(options(random.Random(79)))
+    assert len(plans) == len(set(plans)) == 44
+    assert len({p[0] for p in plans[:11]}) == 11
+    assert len({p[1:] for p in plans[:11]}) == 4
+    assert len({p[1:] for p in plans}) == 4
+    assert plans == list(options(random.Random(79)))
+    assert plans != list(options(random.Random(37)))
+
+
+def test_follow_through_measures_progress_after_the_interaction(tmp_path, monkeypatch):
+    actor = SimpleNamespace(x=500, z=0, flag=0)
+    objects = [actor, actor, SimpleNamespace(x=580, z=300, flag=0)]
+    w = SimpleNamespace(x=700, z=0, finished=False, entities=objects)
+    assert interaction_offsets(w) == [-200]
+    start = SimpleNamespace(world=w, history=[])
+    passed = SimpleNamespace(x=820, finished=False, health=80)
+
+    def trial(job):
+        i, source, plan = job
+        assert source is start and plan[0].direction == LEFT
+        assert plan[-1].direction == RIGHT and plan[-1].frames > plan[0].frames
+        return [(w, plan[0], w), (w, plan[-1], passed)] if i == 1 else None
+
+    search = SimpleNamespace(
+        games=["a", "b"],
+        pool=SimpleNamespace(map=map),
+        folder=tmp_path,
+        rng=random.Random(5),
+        round=0,
+        frames=0,
+        expand=lambda *args: start,
+        trial=trial,
+    )
+    monkeypatch.setattr("hercules.agent.recover.extend", lambda h, s: s)
+    monkeypatch.setattr("hercules.agent.recover.snapshot", lambda g, end, h: (g, end))
+    assert follow_through(search, start) == ("b", passed)
+    assert search.round == 1 and search.frames > 0
+    search.trial = lambda job: [(w, job[-1][-1], w)]
+    assert follow_through(search, start) is None
+    w.entities = []
+    search.expand = None
+    assert follow_through(search, start) is None
+
+
+def test_variations_keep_one_valid_training_case_per_site():
+    meta = dict(
+        trace="trace",
+        seed=4,
+        anchors=[
+            dict(step=i, split=split, stage=1, sha256="h", kind="wrong")
+            for i, split in [(20, "train"), (40, "test"), (60, "train")]
+        ],
+    )
+    ref = SimpleNamespace(meta=meta)
+    candidate = dict(step=20, kind="delay", ticks=3, new_move=False, aligned=True)
+    report = dict(
+        trace="trace",
+        reference_seed=4,
+        cases=[
+            candidate,
+            dict(candidate, kind="wrong", ticks=9),
+            dict(candidate, step=60, aligned=False),
+            dict(candidate, step=60, new_move=True),
+        ],
+    )
+    selected = choose_sites(ref, report, 57)
+    assert len(selected) == 1 and selected[0].step == 20
+    assert selected == choose_sites(ref, report, 57)
+    with pytest.raises(ValueError, match="Mismatched"):
+        choose_sites(ref, dict(report, reference_seed=5), 57)
+    report["cases"].append(dict(candidate, step=40, ticks=6))
+    with pytest.raises(ValueError, match="training"):
+        choose_sites(ref, report, 57)
+
+
+def test_ram_filter_replays_the_unmodified_branch_from_the_same_snapshot(tmp_path):
+    case = Case(1, 1, "delay", 3, "hash")
+    (tmp_path / "1.z").write_bytes(zlib.compress(b"start"))
+    move = Move("move", RIGHT, 32)
+    ref = SimpleNamespace(
+        folder=tmp_path,
+        meta=dict(horizon=2),
+        controller=SimpleNamespace(actions=[move]),
+        labels=[0] * 4,
+    )
+    actions = []
+    states = iter([b"abcd", b"axcy", b"abcd", b"abcd"])
+    game = SimpleNamespace(peek=lambda: next(states), resume=actions.append, step=actions.append)
+    assert ram_difference(game, ref, case) == 2
+    assert actions == [b"start", *[move.inputs()] * 3]
+    assert ram_difference(game, ref, case) == 0
+
+
+def test_handoff_finds_the_first_different_pad_command():
+    left = Move("move", LEFT, 24)
+    right = Move("move", RIGHT, 24)
+    ref = SimpleNamespace(
+        images=[0, 1, 2, 3],
+        controller=SimpleNamespace(actions=[left]),
+        labels=[0] * 4,
+    )
+    moves = iter([left, left, right, left])
+    donor = SimpleNamespace(choose=lambda _: next(moves))
+    assert first_split(ref, donor) == (2, right)
+    assert next(moves) == left
+    with pytest.raises(ValueError, match="no alternate"):
+        first_split(ref, SimpleNamespace(choose=lambda _: left))
 
 
 def test_controller_faults_preserve_ticks_and_trailing_release():
@@ -90,6 +207,10 @@ def test_recovery_excludes_no_effect_death_and_transient_matches():
     assert data["trials"] == 5 and data["changed"] == 4
     assert data["aligned"] == 2 and data["recovered"] == 1
     assert data["survived"] == 3 and data["changed_survived"] == 2
+    delayed = replace(good, changed=False, first_late_change=2)
+    data = aggregate([delayed])
+    assert not data["changed"] and not data["recovered"]
+    assert data["delayed_changes"] == data["delayed_recoveries"] == 1
 
 
 def test_identical_pixels_do_not_prove_unchanged_game_state():

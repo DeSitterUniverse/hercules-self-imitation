@@ -119,6 +119,37 @@ def changes(w, r):
     return len(left), len(switched - left)
 
 
+def interaction_offsets(w):
+    """Distinct distances to nearby inactive objects, closest first."""
+    return sorted(
+        {
+            o.x - w.x
+            for o in w.entities
+            if o.flag == 0 and abs(o.z - w.z) < 160 and 12 < abs(o.x - w.x) < 840
+        },
+        key=abs,
+    )
+
+
+def interactions(dx, rng):
+    """Vary the approach distance to account for uncertain movement speed."""
+    d = LEFT if dx < 0 else RIGHT
+    for offset in (0, 10, -10, 20, -20):
+        frames = max(6, round(abs(dx) / 4) + offset)
+        act = rng.choice(
+            [
+                Move("jump", 0, 54),
+                Move("fly", 0, 36, 10),
+                Move("attack", 0, 40),
+                Move("charge", 0, 168),
+                Move("move", UP, 96),
+            ]
+        )
+        if offset in (0, 10):
+            act = Move("jump", 0, 54)
+        yield Move("move", d, frames), Move("move", 0, 32), act
+
+
 def investigate(w, rng, attempt, n):
     """Propose interactions at nearby inactive objects, including ones behind us."""
     if attempt == 0:
@@ -133,32 +164,10 @@ def investigate(w, rng, attempt, n):
             Move("move", RIGHT, 112),
         ]
         return [(p, Move("move", RIGHT, 72)) for p in probes[:n]]
-    offsets = sorted(
-        {
-            o.x - w.x
-            for o in w.entities
-            if o.flag == 0 and abs(o.z - w.z) < 160 and 12 < abs(o.x - w.x) < 840
-        },
-        key=abs,
-    )
+    offsets = interaction_offsets(w)
     trials = []
     if offsets and attempt % 3 != 2:
-        dx = offsets[(attempt // 3) % len(offsets)]
-        d = LEFT if dx < 0 else RIGHT
-        for offset in [0, 10, -10, 20, -20]:
-            frames = max(6, round(abs(dx) / 4) + offset)
-            act = rng.choice(
-                [
-                    Move("jump", 0, 54),
-                    Move("fly", 0, 36, 10),
-                    Move("attack", 0, 40),
-                    Move("charge", 0, 168),
-                    Move("move", UP, 96),
-                ]
-            )
-            if offset in (0, 10):
-                act = Move("jump", 0, 54)
-            trials.append((Move("move", d, frames), Move("move", 0, 32), act))
+        trials.extend(interactions(offsets[(attempt // 3) % len(offsets)], rng))
     if len(trials) < n:
         trials.append(tuple(rng.choice(movements(rng)[:3]) for _ in range(3)))
     if len(trials) < n:

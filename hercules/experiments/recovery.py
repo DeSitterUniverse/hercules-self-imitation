@@ -19,7 +19,7 @@ def search(game, ref, case, attempts):
     start = case.step + 1
     teacher_labels = ref.labels[start : start + ref.meta["horizon"]].tolist()
     result = rollout(game, ref, case, teacher(teacher_labels))
-    if not result.contexts or (not result.changed and all(result.matched)):
+    if not result.contexts or not result.deviated:
         return None, 1
     if result.aligned:
         return result, 1
@@ -36,7 +36,7 @@ def search(game, ref, case, attempts):
     for alt in candidates[: attempts - 1]:
         result = rollout(game, ref, case, teacher([alt, *teacher_labels[1:]]))
         tried += 1
-        if result.aligned:
+        if result.aligned and result.deviated:
             return result, tried
     return None, tried
 

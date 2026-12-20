@@ -1,0 +1,58 @@
+{
+  "model": "variation.pt",
+  "sha256": "63dcfaa712dbe057327dcc4b144e81cccbaba9cc78083d2f9b37d7e7d33722fa",
+  "wins": 0,
+  "runs": 1,
+  "unique_traces": 1,
+  "common_initial_decisions": 3267,
+  "forward_only": true,
+  "retrieval_memory": false,
+  "trials": [
+    {
+      "trial": 0,
+      "won": false,
+      "decisions": 3267,
+      "frames": 293573,
+      "lives": 3,
+      "health": 128,
+      "progress": {
+        "advanced": [
+          1,
+          2,
+          3
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          1658,
+          1974,
+          2335,
+          2520,
+          2714,
+          2868
+        ]
+      },
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37449
+        },
+        {
+          "level": 2,
+          "step": 673,
+          "frame": 53553
+        },
+        {
+          "level": 3,
+          "step": 1298,
+          "frame": 83872
+        }
+      ],
+      "sample_seed": null,
+      "trace": "1326b8ae689a62220d740d6e256b15da81628e2d8d2f42e43d0b84e441c46b90",
+      "training_comparison": {
+        "identical_actions": false
+      }
+    }
+  ]
+}
