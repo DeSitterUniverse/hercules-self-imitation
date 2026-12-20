@@ -1,0 +1,28 @@
+[project]
+name = "hercules"
+version = "1.0.0"
+description = "Learning visual control of Hercules by exploring Nymashock snapshots"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "numpy>=2.1,<3",
+  "opencv-python>=4.11,<5",
+  "python-dotenv>=1.1,<2",
+  "torch>=2.8,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<9", "ruff>=0.12,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not live'"
+markers = ["live: requires the configured game, BIOS and BizHawk"]
+cache_dir = ".build/pytest"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = [".build", "_archive", ".uv-cache", ".pytest*", "runs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

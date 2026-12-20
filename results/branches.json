@@ -1,0 +1,182 @@
+{
+  "model": "branches.pt",
+  "sha256": "757979dd4164fa5f39c4b56c16be8401a9c1d551d8cb4016edfd57adf111decf",
+  "wins": 2,
+  "runs": 2,
+  "unique_traces": 2,
+  "common_initial_decisions": 2862,
+  "forward_only": true,
+  "retrieval_memory": false,
+  "trials": [
+    {
+      "trial": 0,
+      "won": true,
+      "decisions": 3244,
+      "frames": 224363,
+      "lives": 9,
+      "health": 124,
+      "progress": {
+        "advanced": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [],
+        "credits": 3242,
+        "the_end": 3243
+      },
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37449
+        },
+        {
+          "level": 2,
+          "step": 672,
+          "frame": 53553
+        },
+        {
+          "level": 3,
+          "step": 1295,
+          "frame": 83872
+        },
+        {
+          "level": 5,
+          "step": 1822,
+          "frame": 118816
+        },
+        {
+          "level": 6,
+          "step": 1909,
+          "frame": 126001
+        },
+        {
+          "level": 7,
+          "step": 2246,
+          "frame": 148247
+        },
+        {
+          "level": 8,
+          "step": 2545,
+          "frame": 174511
+        },
+        {
+          "level": 9,
+          "step": 2805,
+          "frame": 193095
+        },
+        {
+          "level": 10,
+          "step": 3095,
+          "frame": 208523
+        },
+        {
+          "level": 11,
+          "step": 3241,
+          "frame": 218843
+        }
+      ],
+      "sample_seed": 0,
+      "trace": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+      "training_comparison": {
+        "dataset": "campaign.npz",
+        "identical_actions": true,
+        "identical_views": true
+      }
+    },
+    {
+      "trial": 1,
+      "won": true,
+      "decisions": 3270,
+      "frames": 226345,
+      "lives": 9,
+      "health": 128,
+      "progress": {
+        "advanced": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [],
+        "credits": 3268,
+        "the_end": 3269
+      },
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37449
+        },
+        {
+          "level": 2,
+          "step": 672,
+          "frame": 53553
+        },
+        {
+          "level": 3,
+          "step": 1295,
+          "frame": 83872
+        },
+        {
+          "level": 5,
+          "step": 1822,
+          "frame": 118816
+        },
+        {
+          "level": 6,
+          "step": 1909,
+          "frame": 126001
+        },
+        {
+          "level": 7,
+          "step": 2246,
+          "frame": 148247
+        },
+        {
+          "level": 8,
+          "step": 2545,
+          "frame": 174511
+        },
+        {
+          "level": 9,
+          "step": 2805,
+          "frame": 193095
+        },
+        {
+          "level": 10,
+          "step": 3124,
+          "frame": 210382
+        },
+        {
+          "level": 11,
+          "step": 3267,
+          "frame": 220825
+        }
+      ],
+      "sample_seed": 1,
+      "trace": "21abd869b0873980f3435349e6419992b2b38440c75c1512f6a37cb3389417c2",
+      "training_comparison": {
+        "dataset": "alternate.npz",
+        "identical_actions": true,
+        "identical_views": true
+      }
+    }
+  ]
+}

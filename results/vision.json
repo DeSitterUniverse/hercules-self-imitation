@@ -1,0 +1,14 @@
+{
+  "checkpoint": "ff257c9fe771f1e5d56de6cf232471e038973c03f94a91a0c84eff6d2e0303ce",
+  "dataset": "aa6918505b6ca05efeb89ee677d3eb9473f85415e45c0980c37c33e67537b5db",
+  "seed": 83,
+  "decisions": 3244,
+  "correct": {
+    "clean": 3244,
+    "uniform_noise_8": 3244,
+    "uniform_noise_32": 3185,
+    "no_history": 1211,
+    "missing_current": 843,
+    "blank": 8
+  }
+}
