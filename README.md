@@ -2,26 +2,28 @@
 
 A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlayStation. It learns by imitating its own successful attempts in an emulator. At each decision it sees three grayscale images and picks a timed gamepad input.
 
-![Stage one gameplay with the model’s three inputs, chosen action and button timing](docs/media/policy.gif)
+![The Windows player in all ten stages of a single game, followed by the final score, credits and ending](docs/media/policy.gif)
 
-*The Windows player at 2× speed. Orange marks the buttons held on the current frame. The three images at the bottom are the views the network used when it chose the move.* [View a still frame](docs/media/player.png)
+*Ten clips from one uninterrupted game. The player was set to 16× during capture. The GIF shows gameplay at 2× so you can follow the orange button presses and the three grayscale views behind each move.* [View a still](docs/media/player.png) · [See every stage clear](docs/RESULTS.md#full-campaign-in-the-player)
 
 [Run the player](#watch-the-model) · [Training](docs/TRAINING.md) · [Research](docs/RESEARCH.md) · [Campaign results](docs/RESULTS.md) · [Recovery experiments](docs/ROBUSTNESS.md)
 
-## Seven games, two learned paths
+## Eight games, two learned paths
 
-| Visual policy | Parameters | Timed actions | Full games won | Distinct paths |
-| --- | ---: | ---: | ---: | ---: |
-| [Campaign](checkpoints/campaign.pt) | 386,820 | 492 | 5 / 5 | 1 |
-| [Branches](checkpoints/branches.pt) | 391,077 | 525 | 2 / 2 | 2 |
+| Visual policy | Parameters | Timed actions | Headless wins | Player wins | Distinct paths |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Campaign](checkpoints/campaign.pt) | 386,820 | 492 | [5 / 5](results/campaign.json) | [1 / 1](results/player.json) | 1 |
+| [Branches](checkpoints/branches.pt) | 391,077 | 525 | [2 / 2](results/branches.json) | — | 2 |
 
-Each game started at BIOS with the default Medium difficulty and three lives. The host pressed Start to begin a new game. The policy took over at the playable opening and reached the ending with nine lives. The emulator disabled restores throughout each test.
+Each game started at BIOS on Medium with three lives. The host pressed Start to begin a new game. The policy took over at the playable opening and reached the ending with nine lives. The emulator disabled restores throughout each test.
 
-The second policy learned two successful continuations. Its runs agreed for 2,862 decisions before diverging in stage nine. Both reached the [final score](docs/media/proof/event-3241.png), [credits](docs/media/proof/credits.png) and [ending](docs/media/proof/the_end.png).
+In the Windows player, **all 3,244 decisions matched the headless campaign**. The model cleared the [tenth stage](docs/media/player/clear-10.png) and reached the [credits](docs/media/player/credits.png) and [ending](docs/media/player/the_end.png) without losing a life.
+
+The second policy learned two successful continuations. Its runs agreed for 2,862 decisions before diverging in stage nine.
 
 ![Two stage-nine paths with distinct game phases and total decision counts](docs/media/paths.png)
 
-The emulator is deterministic. Every observation and action in these seven games matched one of two training histories. These trials demonstrate reproducible play from a fixed start.
+The emulator is deterministic. Every observation and action in these eight games matched one of two training histories. These trials demonstrate reproducible play from a fixed start.
 
 ## What happens after a wrong input?
 
@@ -50,7 +52,6 @@ Supply your own US scph5501 firmware and single-track US v1.1 disc image. These 
 ```powershell
 git clone https://github.com/DeSitterUniverse/hercules-self-imitation.git
 cd hercules-self-imitation
-git switch experiments/robustness
 Copy-Item .env.example .env
 ```
 

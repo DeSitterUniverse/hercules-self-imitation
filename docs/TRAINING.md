@@ -1,6 +1,6 @@
 # Training the Hercules policies
 
-Follow the [Windows setup](../README.md#watch-the-model) and run these commands from the repository root on `experiments/robustness`. The trainer uses the US v1.1 PlayStation disc in BizHawk’s Nymashock core. It can branch from its own emulator snapshots during training. Only gamepad inputs change play.
+Follow the [Windows setup](../README.md#watch-the-model) and run these commands from the repository root. The trainer uses the US v1.1 PlayStation disc in BizHawk’s Nymashock core. It can branch from its own emulator snapshots during training. Only gamepad inputs change play.
 
 | Goal | Starting point |
 | --- | --- |

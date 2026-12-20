@@ -3,15 +3,52 @@
 import json
 from pathlib import Path
 
+import cv2
+import numpy as np
 import torch
 
 from hercules.agent.dataset import file_hash
+from hercules.agent.ending import level_complete
 
 RESULTS = Path("results/robustness")
 
 
 def read(name):
     return json.loads((RESULTS / f"{name}.json").read_text())
+
+
+def test_player_reproduced_the_headless_campaign_with_the_released_model():
+    baseline = json.loads(Path("results/campaign.json").read_text())
+    player = json.loads(Path("results/player.json").read_text())
+    assert player["sha256"] == baseline["sha256"] == file_hash(Path("checkpoints/campaign.pt"))
+    assert player["forward_only"] and not player["retrieval_memory"]
+    assert player["wins"] == player["runs"] == 1
+    (trial,) = player["trials"]
+    assert trial == baseline["trials"][0]
+    assert trial["won"] and not trial["progress"]["life_drops"]
+    assert len(trial["clear_screens"]) == 10
+
+
+def test_published_player_captures_show_the_audited_game_frames():
+    media = Path("docs/media")
+    trial = json.loads(Path("results/player.json").read_text())["trials"][0]
+    pairs = [
+        (f"clear-{stage:02}.png", f"event-{screen['step']}.png")
+        for stage, screen in enumerate(trial["clear_screens"], 1)
+    ]
+    for capture, original in [
+        *pairs,
+        ("credits.png", "credits.png"),
+        ("the_end.png", "the_end.png"),
+    ]:
+        raw = cv2.imread(str(media / "proof" / original))
+        window = cv2.imread(str(media / "player" / capture))
+        assert raw is not None and window is not None, capture
+        if original.startswith("event-"):
+            assert level_complete(raw[:, :, ::-1]), capture
+        # The published 984 × 592 window doubles the active pixels below a 56 px header.
+        expected = cv2.resize(raw[:, 18:338], (640, 480), interpolation=cv2.INTER_NEAREST)
+        assert np.array_equal(window[56:536, :640], expected), capture
 
 
 def test_paired_results_have_identical_faults_and_no_held_out_training_examples():

@@ -87,7 +87,7 @@ The second CNN finished with nine lives and 124 health. It changed the controlle
 
 ## Reproduce
 
-Follow the [Windows setup](../README.md#watch-the-model) on the `experiments/robustness` branch. The [training guide](TRAINING.md) covers the individual steps. The [research notes](RESEARCH.md) explain how to interpret these tests. To check the released recurrent models from power-on, use a fresh directory for each. These commands need no training archive.
+Follow the [Windows setup](../README.md#watch-the-model). The [training guide](TRAINING.md) covers the individual steps. The [research notes](RESEARCH.md) explain how to interpret these tests. To check the released recurrent models from power-on, use a fresh directory for each. These commands need no training archive.
 
 ```powershell
 foreach ($name in "history", "recovery", "ppo") {

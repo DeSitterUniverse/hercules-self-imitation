@@ -8,7 +8,7 @@ A controller can finish the game from power-on and still lose a life one move af
 
 | Question | Test | What happened |
 | --- | --- | --- |
-| Can a trained controller finish the game? | Start a new Medium game from BIOS with restores disabled. Require all ten visible clears and both ending cards. | The [campaign CNN](../results/campaign.json) won 5/5 and the [two-path CNN](../results/branches.json) won 2/2. The seven games followed two training histories. |
+| Can a trained controller finish the game? | Start a new Medium game from BIOS with restores disabled. Require all ten visible clears and both ending cards. | The campaign CNN won [5/5 headless games](../results/campaign.json) and [1/1 in the player](../results/player.json). The [two-path CNN](../results/branches.json) won 2/2. The eight games followed two training histories. |
 | Can it recover from an unfamiliar input? | Change one move at each of 29 held-out locations, then let the model play. | Of the 52 cases that changed the next view, the CNN recovered in 13. Adding visual memory raised that to 16. |
 | Can an empty training archive produce another winner? | Give two searches different seeds and three batches each. | [Both searches](../results/robustness/cold-starts.json) paused in stage one. Neither reached policy training within that budget. |
 
@@ -28,7 +28,7 @@ For the [controller experiments](ROBUSTNESS.md#protocol), we changed an input in
 
 The baseline had to match both the reference image and measured state on the last three of eight decisions after a visible error. We used the same rule for three additional policies.
 
-| Change to the campaign CNN | Eight-decision recoveries | Clean campaign |
+| Change to the campaign CNN | Eight-decision recoveries | Clean headless campaign |
 | --- | ---: | ---: |
 | Original three views | 13/52 | [5/5](../results/campaign.json) |
 | Add a gated recurrent unit (GRU) | 16/52 | [1/1](../results/robustness/history-forward.json) |
