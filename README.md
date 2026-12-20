@@ -8,6 +8,8 @@ A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlaySt
 
 [Quick start](#watch-the-model) · [Training guide](docs/AUTONOMOUS.md) · [Research notes](docs/AUTONOMOUS_RESEARCH.md) · [Evidence for every level](docs/RESULTS.md)
 
+**Experiments branch** · [Controller faults, recovery demonstrations, visual memory and PPO](docs/ROBUSTNESS.md). The original two models and their campaign results below are unchanged.
+
 ## Seven games, two learned paths
 
 | Visual policy | Parameters | Timed actions | Full games won | Distinct paths |

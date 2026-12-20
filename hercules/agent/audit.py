@@ -82,7 +82,7 @@ def audit(model, folder, datasets):
     folder = Path(folder)
     trained = torch.load(model, weights_only=True, map_location="cpu")
     if (
-        trained["format"] != "vision-v1"
+        trained["format"] not in ("vision-v1", "vision-gru-v1")
         or {"visual", "pixels", "labels", "recent", "runs"} & trained.keys()
     ):
         raise ValueError("Expected stripped visual model")
