@@ -75,6 +75,11 @@ def main(argv=None):
             p.add_argument("model", type=Path)
         if task == "routes":
             p.add_argument("--boot-point", action="append", help="Repeat a named handoff from BIOS")
+            p.add_argument(
+                "--swap-at",
+                type=int,
+                help="Toggle planning for one zero-based decision after handoff",
+            )
             p.add_argument("--no-search", action="store_true", help="Disable latent rollouts only")
             p.add_argument("models", nargs="+", type=Path)
         if task == "finish":
@@ -172,6 +177,7 @@ def main(argv=None):
             args.workers,
             lookahead=not args.no_search,
             boot_points=args.boot_point,
+            swap_at=args.swap_at,
         )
     elif args.task == "finish":
         finish(ref, args.models, args.reports, args.output, args.workers)

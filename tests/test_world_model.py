@@ -227,3 +227,54 @@ def test_checkpoint_uses_the_full_model_from_pixels_only(tmp_path):
     assert agent.overrides == 0
     with pytest.raises(ValueError, match="planning checkpoint"):
         Controller(path, lookahead=False)
+
+
+@pytest.mark.parametrize("default", [False, True])
+def test_power_on_intervention_changes_only_one_decision(tmp_path, monkeypatch, default):
+    from hercules.experiments import routes
+
+    views = np.zeros((9, 80, 112, 3), dtype=np.uint8)
+    path = tmp_path / "test.npz"
+    # No saved state in this archive. Only live observations can be used.
+    np.savez(path, images=views)
+    point = dict(name="test", sha256=file_hash(path), start={"t": 100})
+    game = SimpleNamespace(forward_only=True, last_image=views[-1], frame=100)
+    executed = []
+
+    def step(action):
+        executed.append(action)
+        game.frame += action[0][1]
+        return SimpleNamespace(health=100), None
+
+    def measure(game):
+        return SimpleNamespace(
+            frame=game.frame,
+            level=1,
+            health=100,
+            lives=3,
+            summary=lambda: {"t": game.frame},
+            engine=lambda: {},
+        )
+
+    game.step = step
+    controller = SimpleNamespace(
+        observe=lambda image: None,
+        planner=True,
+        overrides=0,
+        choose=lambda image: Move("move", RIGHT if controller.lookahead else LEFT, 20),
+    )
+    monkeypatch.setattr(routes, "Controller", lambda model, lookahead: controller)
+    monkeypatch.setattr(routes, "measure", measure)
+    monkeypatch.setattr(routes, "outcome", lambda *args: "death" if len(executed) == 3 else None)
+    row = routes.assess(
+        game, tmp_path, Path("test.pt"), point, tmp_path, 1, default, live_views=views, swap_at=1
+    )
+    usual, swapped = (RIGHT, LEFT) if default else (LEFT, RIGHT)
+    assert [action[0][0] for action in executed] == [usual, swapped, usual]
+    assert row["lookahead"] == default and row["intervention"]["lookahead"] != default
+    assert row["intervention"]["frame"] == 120 and row["frames"] == 60
+    assert row["intervention"]["action"] == executed[1]
+    with pytest.raises(ValueError, match="Power-on views"):
+        routes.assess(
+            game, tmp_path, Path("test.pt"), point, tmp_path, 1, default, live_views=views + 1
+        )

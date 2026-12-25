@@ -175,7 +175,7 @@ def from_boot(game, ref, route, offset):
     return np.stack(recent)
 
 
-def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=None):
+def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=None, swap_at=None):
     path = bank / (point["name"] + ".npz")
     if file_hash(path) != point["sha256"]:
         raise ValueError("Route artifact changed")
@@ -191,6 +191,8 @@ def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=Non
     if {**w.summary(), **w.engine()} != point["start"]:
         raise ValueError("Route state drift")
     policy = Controller(model, lookahead=lookahead)
+    if swap_at is not None and (policy.planner is None or live_views is None):
+        raise ValueError("A one-move intervention requires a planning model and a power-on test")
     # Feed just the same nine views to all policies. No donor commands,
     # route identifier, frame number or state information go into inference.
     for im in images[:-1]:
@@ -200,13 +202,25 @@ def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=Non
     level = w.level
     trace = hashlib.sha256()
     actions = []
+    intervention = None
     stop = "decision_limit"
-    for _ in range(DECISIONS):
+    for decision in range(DECISIONS):
+        # Flip search for one choice. Keep that executed action in the
+        # controller's actual history for all subsequent decisions.
+        policy.lookahead = not lookahead if decision == swap_at else lookahead
         move = policy.choose(image)
         if w.frame - start + move.frames > FRAMES:
             stop = "frame_limit"
             break
         action = move.inputs()
+        if decision == swap_at:
+            intervention = dict(
+                decision=decision,
+                frame=w.frame,
+                prefix=trace.hexdigest(),
+                lookahead=policy.lookahead,
+                action=action,
+            )
         trace.update(image.tobytes())
         trace.update(json.dumps(action).encode())
         actions.append(action)
@@ -234,6 +248,10 @@ def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=Non
     if policy.planner is not None:
         row["overrides"] = policy.overrides
         row["lookahead"] = lookahead
+    if swap_at is not None:
+        if intervention is None:
+            raise ValueError("Run ended before the requested decision")
+        row["intervention"] = intervention
     stem.with_suffix(".json").write_text(json.dumps(dict(**row, actions=actions)))
     print(model.name, point["name"], stop, len(actions), w.frame, flush=True)
     return row
@@ -312,7 +330,9 @@ def candidates(ref, bank, model, output):
     print("Donor move in candidates", sum(p["offered"] for p in rows), "of", len(rows))
 
 
-def play_routes(ref, bank, models, output, workers, *, lookahead=True, boot_points=None):
+def play_routes(
+    ref, bank, models, output, workers, *, lookahead=True, boot_points=None, swap_at=None
+):
     manifest = bank / "manifest.json"
     fingerprint = file_hash(manifest)
     data = json.loads(manifest.read_text())
@@ -327,6 +347,10 @@ def play_routes(ref, bank, models, output, workers, *, lookahead=True, boot_poin
     ]
     if boot_points and len(points) != len(boot_points):
         raise ValueError("Unknown or duplicate handoff")
+    if swap_at is not None and (
+        not boot_points or len(points) != 1 or len(models) != 1 or not 0 <= swap_at < DECISIONS
+    ):
+        raise ValueError("Use one --boot-point, one model and a valid zero-based decision")
     hashes = {m: file_hash(m) for m in models}
     output.mkdir(parents=True, exist_ok=False)
     for m in models:
@@ -337,7 +361,15 @@ def play_routes(ref, bank, models, output, workers, *, lookahead=True, boot_poin
         model, point, route = job
         live = from_boot(game, ref, route, point["offset"]) if boot_points else None
         return assess(
-            game, bank, model, point, output / model.stem, route.stage, lookahead, live_views=live
+            game,
+            bank,
+            model,
+            point,
+            output / model.stem,
+            route.stage,
+            lookahead,
+            live_views=live,
+            swap_at=swap_at,
         )
 
     if boot_points:
