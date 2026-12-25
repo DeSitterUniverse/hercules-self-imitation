@@ -16,7 +16,7 @@ from hercules.play import Viewer
 @pytest.fixture
 def viewer(tmp_path, monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    with Viewer(2, "campaign.pt", tmp_path) as v:
+    with Viewer(2, "adapt.pt", tmp_path) as v:
         v.window.activateWindow()
         v.app.processEvents()
         yield v
@@ -102,4 +102,4 @@ def test_step_pauses_at_the_end_of_the_decision(viewer):
 @pytest.mark.parametrize("speed", [0, -1, float("nan"), float("inf")])
 def test_invalid_speed_is_rejected_before_window_creation(tmp_path, speed):
     with pytest.raises(ValueError, match="speed"):
-        Viewer(speed, "campaign.pt", tmp_path)
+        Viewer(speed, "adapt.pt", tmp_path)

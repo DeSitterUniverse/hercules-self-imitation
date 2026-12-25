@@ -1,94 +1,64 @@
-# Campaign verification
+# What the model can finish
 
-The test uses the US v1.1 disc and the US scph5501 BIOS in BizHawk 2.11.1. A new game uses the original title menu defaults of Medium and three lives. The [PlayStation manual](https://www.videogamemanual.com/ps1/Disney%27s%20Hercules%20Action%20Game%20%28USA%29.pdf#page=9) describes the difficulty options.
+## Full campaign
 
-## Results from fresh starts
+All four runs started from BIOS on Medium with restores disabled. Each audit checked the ten [visible level headings](media/proof), [credits](media/proof/credits.png) and [ending](media/proof/the_end.png). All four matched the original successful exploration at every decision, including the observations.
 
-The [default controller](../checkpoints/campaign.pt) won **6 of 6** uninterrupted games. The [five headless trials](../results/campaign.json) and [one Windows player trial](../results/player.json) reached the credits and ending at the same frames. Every timed input and every policy observation matched the successful exploration used for training.
+| Mode | CPU audit | DirectML audit | Decisions | Frames | Lives left | Health |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Classic | [10/10](../results/classic-cpu.json) | [10/10](../results/classic-gpu.json) | 3,244 | 224,363 | 9 | 124 |
+| Adaptive | [10/10](../results/adaptive-cpu.json) | [10/10](../results/adaptive-gpu.json) | 3,244 | 224,363 | 9 | 124 |
 
-| Model and selection | Wins | Decisions per game | Frames from power-on | Final health | Final lives |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| campaign.pt, headless | 5/5 | 3,244 | 224,363 | 124 | 9 |
-| campaign.pt, Windows player | 1/1 | 3,244 | 224,363 | 124 | 9 |
-| branches.pt, seed 0 | 1/1 | 3,244 | 224,363 | 124 | 9 |
-| branches.pt, seed 1 | 1/1 | 3,270 | 226,345 | 128 | 9 |
+Repeating a deterministic campaign verifies that consolidation preserved the original behavior. The following tests ask how the controller performs when the game diverges from its training path.
 
-The [second controller](../checkpoints/branches.pt) won **2 of 2**. Its [audit](../results/branches.json) found two distinct trajectories with the same first 2,862 decisions. In stage nine the network gave two movements similar scores. The sampler selected a different one in each game. The first run passed through phases 1, 2 and 4. The second run passed through phases 1, 3 and 5, dropped as low as 7 health after the split and reached the ending 1,982 frames later. No trial recorded a decrease in lives.
+## Finishing unfamiliar routes
 
-Both continuations were present in training. Seed 0 matched the default controller's path and seed 1 matched the alternate exploration, including all observations and actions. Across the eight games there are two distinct successful paths. The sampling seeds change how the controller chooses between learned actions. They do not randomize the game.
+Both modes took control at each of 55 positions in the same emulator. The controller saw nine consecutive views, with Classic using the most recent three. DirectML ran both networks on an AMD Radeon RX 6700 XT. Each attempt ran until a visible clear, a failure or a limit of 750 decisions or 50,000 frames.
 
-## Full campaign in the player
+| Mode | Original | Additional | Interrupted | First 43 | Extra | All starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Classic](../results/classic-routes.json) | 7/19 | 12/12 | 1/12 | 20/43 | 5/12 | **25/55** |
+| [Adaptive](../results/adaptive-routes.json) | 8/19 | 12/12 | 2/12 | 22/43 | 6/12 | **28/55** |
 
-We captured the [Windows player](../hercules/play.py) from power-on through the ending with playback set to 16×. That setting changes the time between frames on the desktop. Each move still lasts the same number of frames in the emulator. The [README montage](../README.md) shows short excerpts at 2× game speed.
+The first 43 starts cover six paths in stages one and nine. All 86 mode and position combinations reproduced their previous action traces and final screenshots. The extra starts add four positions each in stages two, eight and nine, six of them partway through a press.
 
-The [player audit](../results/player.json) recorded the same sequence of observations, moves and game states as the [headless audit](../results/campaign.json). We also checked the three input images displayed at the end of every decision. All 9,732 matched the corresponding grayscale views from the training run.
+Both modes cleared 22 positions. Classic alone cleared three, Adaptive alone cleared six. Both failed every start on the alternate stage-nine path, including four interrupted presses. The 55 positions share nine paths in familiar stages, so those counts give limited evidence about new levels or other games.
 
-Each row links to screenshots of gameplay, the **LEVEL COMPLETE** screen in the player and the same clear in the emulator. The ten clears and both ending cards match the original pixels after removing the emulator border and accounting for the player’s 2× enlargement. [Two tests](../tests/test_reports.py) check the published results and screenshots without a disc.
+On a separate [CPU run from BIOS](../results/adaptive-boot.json), Adaptive took over at `release-016` with restores disabled. It matched the GPU trial through the stage clear at frame 46,501. This repeats one of the 55 positions.
 
-| Stage | Engine ID | Gameplay frame | Decision showing LEVEL COMPLETE | Raw clear frame |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 | [13,225](media/player/stage-01.png) | [527](media/player/clear-01.png) | [37,449](media/proof/event-526.png) |
-| 2 | 2 | [40,465](media/player/stage-02.png) | [673](media/player/clear-02.png) | [53,553](media/proof/event-672.png) |
-| 3 | 3 | [64,873](media/player/stage-03.png) | [1,296](media/player/clear-03.png) | [83,872](media/proof/event-1295.png) |
-| 4 | 5 | [101,845](media/player/stage-04.png) | [1,823](media/player/clear-04.png) | [118,816](media/proof/event-1822.png) |
-| 5 | 6 | [122,340](media/player/stage-05.png) | [1,910](media/player/clear-05.png) | [126,001](media/proof/event-1909.png) |
-| 6 | 7 | [138,228](media/player/stage-06.png) | [2,247](media/player/clear-06.png) | [148,247](media/proof/event-2246.png) |
-| 7 | 8 | [151,045](media/player/stage-07.png) | [2,546](media/player/clear-07.png) | [174,511](media/proof/event-2545.png) |
-| 8 | 9 | [185,257](media/player/stage-08.png) | [2,806](media/player/clear-08.png) | [193,095](media/proof/event-2805.png) |
-| 9 | 10 | [195,397](media/player/stage-09.png) | [3,096](media/player/clear-09.png) | [208,523](media/proof/event-3095.png) |
-| 10 | 11 | [214,621](media/player/stage-10.png) | [3,242](media/player/clear-10.png) | [218,843](media/proof/event-3241.png) |
+## Recovery near a known mistake
 
-The game skips engine ID 4. The player counts stages in play order and numbers decisions from 1. The trace and raw image filenames start at 0.
+The [Classic](../results/classic-nearby.json) and [Adaptive](../results/adaptive-nearby.json) CPU runs each cleared all three unmodified controls in stage one. After a six-frame input error, Classic cleared **0/9** and Adaptive cleared **3/9**. Adaptive recovered from an early release at decisions 271 and 277 and a delay at 277. Neither mode recovered from any of the three wrong directions. These trials share one small section of the level.
 
-The final two decisions displayed [CREDITS](media/player/credits.png) at frame 219,323 and [THE END](media/player/the_end.png) at frame 224,363. The corresponding [raw credits](media/proof/credits.png) and [raw ending](media/proof/the_end.png) also match the original headless run.
+## Rebuilding the checkpoint
 
-## Protocol
+The simplified training command collected 191 correction examples from 25 recoveries in 258 emulator attempts. It initialized the recurrent head on clean play and retrained it with shifted views. All 27 CNN state entries, all eight recurrent state entries, the correction scale and the vocabulary matched the shipped file. The training metadata changed, so the serialized files have different hashes.
 
-Each trial starts a new, deterministic Nymashock process. Start pulses select the default new game. From the playable opening, the network takes over, including score screens. The emulator accepts pad and read-only observation commands. Training snapshots, intermediate saves and manual play are disabled. The exported neural network receives grayscale pictures. It cannot query a route, its position, its stage, the elapsed time or the evaluator.
+## Earlier experiments
 
-The first nine clears each require a result screen followed by a different playable stage. The last clear requires the final result, the **CREDITS** card and **THE END** in order. [Screen recognition](../hercules/agent/ending.py) matches digests of the displayed text region captured on this game version. The audit requires a visible **LEVEL COMPLETE** heading for each of the ten stages in order, including stages that briefly show a black screen in results mode. It rechecks the end cards, input durations, frames and stage transitions. It can also compare the actual actions and image hashes with both training histories. None of these checks select actions for the player.
+One [compressed JSON archive](../results/history.json.gz) preserves all 87 original reports. Keys are the original paths relative to `results/`. The [earlier revision](https://github.com/DeSitterUniverse/hercules-self-imitation/tree/7aca162a6bb453ab75888f188db82c548eef8896) contains the code and retired weights.
 
-## Repeat the tests
+| Previous model | Clean wins | Disturbed stages | Route clears | Disposition |
+| --- | ---: | ---: | ---: | --- |
+| Campaign CNN | 8/8 | — | 20/43 | Shared CNN in Classic mode |
+| Adapt | 2/2 | 57/87 | 22/43 | Shared CNN plus the GRU in Adaptive mode |
+| Branches CNN | 2/2 | — | — | Supplied the alternate stage-nine path |
+| Matched CNN | 1/1 | — | — | Three verified route variations |
+| Variation CNN | 0/1 | — | — | Lost six lives in stage four |
+| History GRU | 1/1 | 55/87 | 5/19 | Rebuilt in memory during training |
+| Recovery GRU | 1/1 | — | — | Tied History on short recoveries |
+| PPO GRU | 1/1 | — | — | Tied History on short recoveries |
+| Adapt + PPO | 1/1 | 57/87 | — | Supplied eight evaluation paths |
+| World Model V1 | 2/2 | — | 23/43 | One more clear than Adapt with 6.64 times the parameters |
 
-After [setup](../README.md#watch-the-model), run a new game in the player. Let the window close at the ending before starting the audit.
+Dashes indicate missing comparable results. The 19-start comparison is a subset of the original 43. The eight Campaign wins include five headless games, one player run and two integration checks. Adapt and V1 each include a GPU repeat.
 
-```powershell
-uv run --frozen python -m hercules play --model checkpoints/campaign.pt --speed 16 --folder runs/repeat-player
-uv run --frozen python -m hercules audit checkpoints/campaign.pt runs/repeat-player
-```
+The earlier primary disturbance study used 29 positions across ten stages. Adapt cleared two more errors than History at one stage-one site. All three recurrent variants in that study cleared 15/25 later reversals. Adapt + PPO also reached the ending after a stage-ten input error. Among six models tested over just eight decisions, the Campaign CNN recovered 13/52 changed views, History, Recovery, PPO and Adapt each recovered 16/52, and Adapt + PPO recovered 17/52.
 
-The audit reads the original emulator images saved automatically during play. Press **S** to save additional full-window captures. Those go into the trial’s `screenshots/` folder.
-
-Run the headless trials separately.
+To inspect an archived report without extracting the collection, run this from the repository root.
 
 ```powershell
-uv run --frozen python -m hercules eval checkpoints/campaign.pt runs/repeat-a --runs 5 --workers 5
-uv run --frozen python -m hercules eval checkpoints/branches.pt runs/repeat-b --runs 2 --workers 2 --sample-seed 0
-uv run --frozen python -m hercules audit checkpoints/campaign.pt runs/repeat-a
-uv run --frozen python -m hercules audit checkpoints/branches.pt runs/repeat-b
+uv run --frozen python -c "import gzip,json; print(json.load(gzip.open('results/history.json.gz'))['stages/primary-adapt.json']['summary'])"
 ```
 
-The published audit includes comparisons to the training examples. The commands above verify fresh trials without requiring the original datasets. With the original data, append the training `.npz` paths to the audit command to compare observations and actions. For a single emulator, set `--workers 1`. The first controller has 386,820 trainable parameters and 492 possible timed pad actions. The second has 391,077 parameters and 525 actions.
-
-## How much does the network use the screen?
-
-The exact examples stay local. For a new experiment, substitute your own checkpoint and observations below. This [offline sensitivity check](../results/vision.json) measures agreement with the default model's own training actions. It changes the network inputs without changing what the emulator did next. It cannot measure win rates under perturbations.
-
-| Input to the default model | Matching decisions out of 3,244 |
-| --- | ---: |
-| Three original frames | 3,244 |
-| Uniform integer noise up to ±8 grayscale values | 3,244 |
-| Uniform integer noise up to ±32 grayscale values | 3,185 |
-| Current frame repeated in all three channels | 1,211 |
-| Current frame missing | 843 |
-| All frames blank | 8 |
-
-```powershell
-uv run --frozen python -m hercules.agent.probe checkpoints/campaign.pt runs/campaign.npz runs/probe.json
-```
-
-## Limits
-
-The emulator repeats the same initial conditions. These tests measure reproducibility from the normal start. Reproducing a successful training trajectory does not establish reliable recovery from arbitrary new mistakes, external controller input, changed game speed inside the emulator, different difficulty settings or another game version. Search can recover by trying other branches during training. The exported policies have no such facility in play.
-
-The models came from [incremental exploration](TRAINING.md) across multiple batches, with revisions to the search methods during development. Both datasets reused previously verified prefixes while collecting training examples. In [two later searches from empty archives](ROBUSTNESS.md#starting-without-demonstrations), both runs paused in the first stage. The probability of discovering a full solution in a new, unattended training run is unknown.
+[Reproduce the current tests](TRAINING.md#compare-the-modes) · [Back to the player](../README.md)

@@ -1,4 +1,4 @@
-"""Optional DirectML deployment of the CNN, temporal policy and V1 search."""
+"""Optional DirectML deployment of Classic and Adaptive modes."""
 
 import io
 import threading
@@ -10,7 +10,6 @@ import torch
 from torch import nn
 
 from .temporal import HISTORY
-from .world_model import plan, rgb
 
 
 class Graph(nn.Module):
@@ -20,14 +19,10 @@ class Graph(nn.Module):
         super().__init__()
         self.cnn = policy.network
         self.temporal = policy.head
-        self.planner = policy.planner
-        self.lookahead = policy.lookahead
         if self.temporal is not None:
             self.scale = policy.scale
-        if self.planner is not None:
-            self.weights = policy.weights
 
-    def forward(self, stack, earlier=None, cold=None, image=None, previous=None):
+    def forward(self, stack, earlier=None, cold=None):
         current, scores = self.cnn(stack)
         if self.temporal is None:
             return current, scores
@@ -35,14 +30,7 @@ class Graph(nn.Module):
         # the input history advances even though the last move stays unknown.
         earlier = torch.where(cold, current[:, None, :], earlier)
         scores = scores + self.scale * self.temporal(earlier)
-        if self.planner is None:
-            return current, scores
-        memory = torch.cat((earlier, current[:, None, :]), dim=1)
-        state = self.planner.represent(image, memory, previous)
-        selected, candidates = plan(
-            self.planner, state, scores, self.weights, lookahead=self.lookahead
-        )
-        return current, scores, selected, candidates
+        return current, scores
 
 
 def export(graph):
@@ -53,11 +41,6 @@ def export(graph):
         inputs.update(
             earlier=torch.zeros(1, HISTORY, 128), cold=torch.ones(1, 1, 1, dtype=torch.bool)
         )
-    if graph.planner is not None:
-        inputs.update(
-            image=torch.zeros(1, 72, 96, 3, dtype=torch.uint8), previous=torch.tensor([-1])
-        )
-        outputs.extend(("selected", "candidates"))
     with torch.no_grad(), warnings.catch_warnings():
         warnings.simplefilter("ignore", torch.jit.TracerWarning)
         # This graph always has one observation and a fixed history length.
@@ -77,7 +60,7 @@ def export(graph):
 
 
 class DirectML:
-    def __init__(self, policy, *, profile=None):
+    def __init__(self, policy):
         try:
             import onnxruntime as ort
         except ImportError as e:
@@ -99,9 +82,6 @@ class DirectML:
         options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         options.intra_op_num_threads = 1
         options.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
-        if profile:
-            options.enable_profiling = True
-            options.profile_file_prefix = str(profile)
         self.session = ort.InferenceSession(
             export(Graph(policy).eval()),
             sess_options=options,
@@ -116,11 +96,9 @@ class DirectML:
             version=ort.__version__,
             cpu_fallback=False,
         )
-        self.lookahead = policy.lookahead
         self.temporal = policy.head is not None
-        self.planning = policy.planner is not None
 
-    def predict(self, stack, history, image, previous):
+    def predict(self, stack, history):
         inputs = dict(stack=stack)
         if self.temporal:
             earlier = (
@@ -129,14 +107,11 @@ class DirectML:
                 else history[:, 1:].numpy()
             )
             inputs.update(earlier=earlier, cold=np.array([[[history is None]]]))
-        if self.planning:
-            inputs.update(image=rgb(image)[None], previous=np.array([previous], dtype=np.int64))
         # Separate sessions on this adapter can share a DirectML command queue.
         # Serialize submission and session construction across worker threads.
         with _device_lock:
-            current, scores, *result = self.session.run(None, inputs)
-        selected, candidates = (int(result[0].item()), result[1][0]) if result else (None, None)
-        return torch.from_numpy(current), torch.from_numpy(scores), selected, candidates
+            current, scores = self.session.run(None, inputs)
+        return torch.from_numpy(current), torch.from_numpy(scores)
 
 
 # Keep the common models compiled across handoffs, without retaining their histories.
@@ -145,7 +120,7 @@ _cache = OrderedDict()
 
 
 def shared_session(policy):
-    key = (policy.fingerprint, policy.lookahead)
+    key = (policy.fingerprint, policy.mode)
     with _device_lock:
         if key not in _cache:
             _cache[key] = DirectML(policy)

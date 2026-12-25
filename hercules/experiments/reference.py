@@ -9,12 +9,14 @@ from pathlib import Path
 
 import numpy as np
 
+from ..agent import DEFAULT_MODEL
 from ..agent.dataset import file_hash
 from ..agent.ending import card
 from ..agent.policy import Controller
 from ..agent.world import measure, new_game, picture
 from ..sim import Game, Paths
 from ..verify import check_files
+from .learning import Reference
 
 KINDS = ("delay", "release", "wrong")
 
@@ -47,14 +49,20 @@ def prepare(folder, model, audit, seed=115):
     """Run from BIOS. Reject the reference unless it reproduces the published trace."""
     folder, model = Path(folder), Path(model)
     source = json.loads(Path(audit).read_text())
-    if source["sha256"] != file_hash(model) or not source["trials"][0]["won"]:
+    if (
+        source["sha256"] != file_hash(model)
+        or source["mode"] != "classic"
+        or not source["forward_only"]
+        or not source["trials"][0]["won"]
+        or len(source["trials"][0]["clear_screens"]) != 10
+    ):
         raise ValueError("Expected a winning audit for this policy")
     trial = source["trials"][0]
     horizon = 8
     plan = list(windows(trial["clear_screens"], seed, horizon))
     paths = Paths.local()
     check_files(paths)
-    controller = Controller(model)
+    controller = Controller(model, mode="classic")
     folder.mkdir(exist_ok=False, parents=True)
     digest = hashlib.sha256()
     rows, images, anchors = [], [], []
@@ -106,3 +114,11 @@ def prepare(folder, model, audit, seed=115):
         folder / "reference.npz", images=np.stack(images), metadata=json.dumps(meta)
     )
     print("Verified trace", trial["trace"], "states", len(anchors), flush=True)
+
+
+def reference(folder, model=DEFAULT_MODEL, evidence="results/classic-cpu.json"):
+    """Create local practice states once. Never distribute console snapshots."""
+    folder = Path(folder)
+    if not folder.exists():
+        prepare(folder, model, evidence)
+    return Reference(folder / "reference.npz", model)

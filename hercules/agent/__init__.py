@@ -1,1 +1,4 @@
-"""Game-wide autonomous learning. Isolated from course-specific code."""
+"""Autonomous learning and visual control."""
+
+DEFAULT_MODEL = "checkpoints/adapt.pt"
+MODES = ("classic", "adaptive")

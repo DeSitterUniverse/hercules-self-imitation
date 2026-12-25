@@ -11,11 +11,11 @@ import cv2
 import numpy as np
 import torch
 
+from . import MODES
 from .dataset import file_hash
 from .ending import card, level_complete
 from .evaluate import progress
 from .moves import Move
-from .world_model import FORMAT as PLAN_FORMAT
 
 
 def check_trace(report, rows, root):
@@ -83,7 +83,7 @@ def audit(model, folder, datasets):
     folder = Path(folder)
     trained = torch.load(model, weights_only=True, map_location="cpu")
     if (
-        trained["format"] not in ("vision-v1", "vision-gru-v1", PLAN_FORMAT)
+        trained["format"] not in ("vision-v1", "vision-gru-v1")
         or {"visual", "pixels", "labels", "recent", "runs"} & trained.keys()
     ):
         raise ValueError("Expected stripped visual model")
@@ -91,6 +91,9 @@ def audit(model, folder, datasets):
     fingerprint = file_hash(model)
     if fingerprint != summary["checkpoint"] or not summary["forward_only"] or summary["memory"]:
         raise ValueError("Evaluation and model disagree")
+    mode = summary["mode"]
+    if mode not in MODES or (mode == "adaptive" and trained["format"] != "vision-gru-v1"):
+        raise ValueError("Invalid policy mode for checkpoint")
     sources = [Path(p) for p in datasets]
     hashes = {f["sha256"] for f in trained["sources"]}
     if sources and hashes != {file_hash(p) for p in sources}:
@@ -102,6 +105,8 @@ def audit(model, folder, datasets):
         report = json.loads((root / "report.json").read_text())
         if report["checkpoint"] != fingerprint or report["trial"] != i:
             raise ValueError("Trial does not belong to this evaluation")
+        if report["mode"] != mode:
+            raise ValueError("Policy mode differs from the evaluation summary")
         if report.get("backend") != summary.get("backend"):
             raise ValueError("Inference backend differs from the evaluation summary")
         rows = json.loads((root / "trace.json").read_text())
@@ -122,7 +127,6 @@ def audit(model, folder, datasets):
             health=rows[-1]["hp"],
             progress=report["progress"],
             clear_screens=screens,
-            sample_seed=report.get("sample_seed"),
             trace=report["trace"],
         )
         if sources:
@@ -139,6 +143,7 @@ def audit(model, folder, datasets):
         common += 1
     data = dict(
         model=model.name,
+        mode=mode,
         sha256=fingerprint,
         wins=wins,
         runs=len(trials),

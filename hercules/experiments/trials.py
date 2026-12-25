@@ -3,19 +3,16 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import zlib
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from dataclasses import dataclass, field
-from pathlib import Path
 from queue import SimpleQueue
 
 import numpy as np
 import torch
 
-from ..agent.dataset import file_hash
-from ..agent.policy import Controller, frame
+from ..agent.policy import frame
 from ..agent.temporal import advance
 from ..agent.world import measure, picture
 from ..sim import Game, Paths
@@ -94,8 +91,6 @@ class Episode:
     matched: list[bool] = field(default_factory=list)
     contexts: list[torch.Tensor] = field(default_factory=list)
     labels: list[int] = field(default_factory=list)
-    rewards: list[float] = field(default_factory=list)
-    old_logp: list[float] = field(default_factory=list)
     overrun: bool = False
     first_late_change: int | None = None
 
@@ -122,24 +117,18 @@ class Episode:
             overrun=self.overrun,
             decisions=len(self.labels),
             matching_views=sum(self.matched),
-            reward=round(sum(self.rewards), 4),
         )
 
 
 def compare(reference, step, image, world):
-    """Reward observable agreement. This is not an assertion about hidden emulator state."""
+    """Check both the rendered view and the measured game state."""
     expected = reference.meta["rows"][step]
     target = reference.pixels[step + 1, 0].numpy()
     visible = np.array_equal(image, target)
     fields = ("level", "phase", "mode", "scene", "x", "y", "z", "hp", "lives", "bag")
     state = {**world.summary(), **world.engine()}
     match = visible and all(state[k] == expected[k] for k in fields)
-    difference = float(np.abs(image.astype(np.int16) - target).mean())
-    reward = 1 - min(2, difference / 24) + 2 * match
-    reward -= max(0, expected["hp"] - world.health) / 128
-    if expected["level"] != world.level or expected["mode"] != world.mode:
-        reward -= 1
-    return visible, match, reward
+    return visible, match
 
 
 def restore_position(game, ref, case):
@@ -170,138 +159,42 @@ def inject(game, ref, case, before, action):
     status, _ = game.step(action)
     after = measure(game)
     image = frame(picture(game))
-    visible, match, _ = compare(ref, case.step, image, after)
+    visible, match = compare(ref, case.step, image, after)
     if case.kind == "clean" and not match:
         raise ValueError("Unperturbed snapshot failed to reproduce the reference")
     return image, Episode(case, not visible, bool(status.health and after.lives >= before.lives))
 
 
 @torch.no_grad()
-def rollout(game, ref, case, choose):
-    """Inject a single fault. After that, the selector receives visual features only."""
+def rollout(game, ref, case, labels):
+    """Collect visual contexts for one proposed recovery on a training window."""
     image, episode = initial(game, ref, case)
     if not episode.survived:
         return episode
     stack = ref.pixels[case.step]
     context = ref.clean.context[case.step : case.step + 1]
     lives = ref.meta["rows"][case.step - 1]["lives"]
-    for offset in range(1, ref.meta["horizon"] + 1):
+    for offset, label in enumerate(labels, 1):
         step = case.step + offset
         stack = torch.cat((torch.from_numpy(image)[None], stack[:2]))
         feature, _ = ref.network(stack[None])
         context = advance(context, feature)
-        label, logp = choose(context)
         move = ref.controller.actions[label]
         episode.contexts.append(context[0])
         episode.labels.append(label)
-        episode.old_logp.append(logp)
         if move.frames > 300:
             # The policy selected a long loading/credits wait during play.
             episode.overrun = True
-            episode.rewards.append(-5.0)
             break
         status, _ = game.step(move.inputs())
         after = measure(game)
         image = frame(picture(game))
-        visible, match, reward = compare(ref, step, image, after)
+        visible, match = compare(ref, step, image, after)
         if not visible and not episode.changed and episode.first_late_change is None:
             episode.first_late_change = offset
         episode.matched.append(match)
         if not status.health or after.lives < lives:
-            episode.rewards.append(-5.0)
             episode.survived = False
             break
         lives = after.lives
-        episode.rewards.append(reward)
     return episode
-
-
-def logits(net, head, scale, context):
-    scores = net.classify(context[:, -1])
-    if head is not None:
-        scores = scores + scale * head(context[:, :-1])
-    return scores
-
-
-def aggregate(episodes):
-    changed = [e for e in episodes if e.changed]
-    return dict(
-        trials=len(episodes),
-        changed=len(changed),
-        aligned=sum(e.aligned for e in episodes),
-        recovered=sum(e.aligned for e in changed),
-        delayed_changes=sum(not e.changed and e.deviated for e in episodes),
-        delayed_recoveries=sum(not e.changed and e.deviated and e.aligned for e in episodes),
-        survived=sum(e.survived and not e.overrun for e in episodes),
-        changed_survived=sum(e.survived and not e.overrun for e in changed),
-        overrun=sum(e.overrun for e in episodes),
-        mean_reward=round(sum(sum(e.rewards) for e in episodes) / max(1, len(episodes)), 3),
-    )
-
-
-def score(reference, model, pool, split):
-    model = Path(model)
-    c = Controller(model)
-    if c.planner is not None:
-        raise ValueError("The feature-only benchmark cannot run search. Use stages or routes.")
-    if c.actions != reference.controller.actions or any(
-        not torch.equal(x, y)
-        for x, y in zip(
-            c.network.state_dict().values(), reference.network.state_dict().values(), strict=True
-        )
-    ):
-        raise ValueError("The comparison requires the same frozen visual encoder and actions")
-    scale = getattr(c, "scale", 0.0)
-
-    def policy(context):
-        return int(logits(c.network, c.head, scale, context).argmax(1).item()), 0.0
-
-    with torch.no_grad():
-        clean = torch.cat(
-            [logits(c.network, c.head, scale, x) for x in reference.clean.context.split(64)]
-        )
-    if not torch.equal(clean.argmax(1), reference.labels):
-        raise ValueError("Policy failed the clean action regression check")
-    episodes = pool.run(
-        lambda g, case: rollout(g, reference, case, policy), cases(reference, split)
-    )
-    if not episodes:
-        raise ValueError("Empty experiment split")
-    if split == "control" and any(
-        e.changed or not e.aligned or not all(e.matched) for e in episodes
-    ):
-        raise ValueError("Clean controls failed")
-    summary = aggregate(episodes)
-    print(model.name, split, summary, flush=True)
-    return dict(
-        model=model.name,
-        sha256=file_hash(model),
-        split=split,
-        summary=summary,
-        by_kind={
-            kind: aggregate([e for e in episodes if e.case.kind == kind])
-            for kind in sorted({e.case.kind for e in episodes})
-        },
-        trials=[e.summary() for e in episodes],
-    )
-
-
-def benchmark(reference, models, output, workers):
-    with Workers(workers) as pool:
-        control = score(reference, reference.checkpoint, pool, "control")
-        results = [score(reference, m, pool, "test") for m in models]
-
-    def faults(r):
-        return [(t["step"], t["kind"], t["ticks"], t["changed"]) for t in r["trials"]]
-
-    if any(faults(r) != faults(results[0]) for r in results):
-        raise ValueError("Unpaired trial sets")
-    report = dict(
-        protocol="local-snapshot-v1",
-        reference=reference.meta["trace"],
-        seed=reference.meta["seed"],
-        horizon=reference.meta["horizon"],
-        controls=control["summary"],
-        policies=results,
-    )
-    Path(output).write_text(json.dumps(report, indent=2) + "\n")

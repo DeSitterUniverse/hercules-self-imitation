@@ -247,13 +247,11 @@ class Player(QWidget):
 class Viewer:
     """Pace the synchronous emulator and pump Qt events even while playback is paused."""
 
-    def __init__(self, speed, checkpoint, folder, seed=None):
+    def __init__(self, speed, checkpoint, folder, mode="classic"):
         if not math.isfinite(speed) or speed <= 0:
             raise ValueError("Playback speed must be finite and positive")
         self.app = QApplication.instance() or QApplication(["Hercules"])
-        name = Path(checkpoint).name
-        if seed is not None:
-            name += f"  ·  seed {seed}"
+        name = f"{mode.title()}  /  {Path(checkpoint).name}"
         self.window = Player(name, folder, speed)
         self.window.show()
         self.window.setFocus()

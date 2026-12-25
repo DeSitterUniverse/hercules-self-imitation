@@ -3,7 +3,6 @@
 import hashlib
 import json
 import random
-import zlib
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,20 +11,17 @@ import numpy as np
 import pytest
 import torch
 
-from hercules.agent.moves import Move
 from hercules.agent.policy import Controller, History, Vision
 from hercules.agent.recover import follow_through, options
 from hercules.agent.search import interaction_offsets
 from hercules.agent.temporal import HISTORY, TemporalHead, advance, windows
 from hercules.agent.world import World
+from hercules.experiments.adapt import adapt
 from hercules.experiments.disturb import disturb
-from hercules.experiments.diversify import choose_sites, ram_difference
-from hercules.experiments.learning import Reference, fit
-from hercules.experiments.ppo import advantages, clipped
+from hercules.experiments.learning import Reference
 from hercules.experiments.reference import KINDS
 from hercules.experiments.reference import windows as sites
-from hercules.experiments.transfer import first_split
-from hercules.experiments.trials import Case, Episode, aggregate, cases, compare, logits
+from hercules.experiments.trials import Case, Episode, cases, compare
 from hercules.sim import JUMP, LEFT, RIGHT
 
 
@@ -73,71 +69,6 @@ def test_follow_through_measures_progress_after_the_interaction(tmp_path, monkey
     assert follow_through(search, start) is None
 
 
-def test_variations_keep_one_valid_training_case_per_site():
-    meta = dict(
-        trace="trace",
-        seed=4,
-        anchors=[
-            dict(step=i, split=split, stage=1, sha256="h", kind="wrong")
-            for i, split in [(20, "train"), (40, "test"), (60, "train")]
-        ],
-    )
-    ref = SimpleNamespace(meta=meta)
-    candidate = dict(step=20, kind="delay", ticks=3, new_move=False, aligned=True)
-    report = dict(
-        trace="trace",
-        reference_seed=4,
-        cases=[
-            candidate,
-            dict(candidate, kind="wrong", ticks=9),
-            dict(candidate, step=60, aligned=False),
-            dict(candidate, step=60, new_move=True),
-        ],
-    )
-    selected = choose_sites(ref, report, 57)
-    assert len(selected) == 1 and selected[0].step == 20
-    assert selected == choose_sites(ref, report, 57)
-    with pytest.raises(ValueError, match="Mismatched"):
-        choose_sites(ref, dict(report, reference_seed=5), 57)
-    report["cases"].append(dict(candidate, step=40, ticks=6))
-    with pytest.raises(ValueError, match="training"):
-        choose_sites(ref, report, 57)
-
-
-def test_ram_filter_replays_the_unmodified_branch_from_the_same_snapshot(tmp_path):
-    case = Case(1, 1, "delay", 3, "hash")
-    (tmp_path / "1.z").write_bytes(zlib.compress(b"start"))
-    move = Move("move", RIGHT, 32)
-    ref = SimpleNamespace(
-        folder=tmp_path,
-        meta=dict(horizon=2),
-        controller=SimpleNamespace(actions=[move]),
-        labels=[0] * 4,
-    )
-    actions = []
-    states = iter([b"abcd", b"axcy", b"abcd", b"abcd"])
-    game = SimpleNamespace(peek=lambda: next(states), resume=actions.append, step=actions.append)
-    assert ram_difference(game, ref, case) == 2
-    assert actions == [b"start", *[move.inputs()] * 3]
-    assert ram_difference(game, ref, case) == 0
-
-
-def test_handoff_finds_the_first_different_pad_command():
-    left = Move("move", LEFT, 24)
-    right = Move("move", RIGHT, 24)
-    ref = SimpleNamespace(
-        images=[0, 1, 2, 3],
-        controller=SimpleNamespace(actions=[left]),
-        labels=[0] * 4,
-    )
-    moves = iter([left, left, right, left])
-    donor = SimpleNamespace(choose=lambda _: next(moves))
-    assert first_split(ref, donor) == (2, right)
-    assert next(moves) == left
-    with pytest.raises(ValueError, match="no alternate"):
-        first_split(ref, SimpleNamespace(choose=lambda _: left))
-
-
 def test_controller_faults_preserve_ticks_and_trailing_release():
     original = ((RIGHT, 12), (JUMP, 10), (0, 13))
     assert disturb(original, "delay", 6) == ((0, 6), (RIGHT, 12), (JUMP, 10), (0, 7))
@@ -156,7 +87,7 @@ def test_controller_faults_preserve_ticks_and_trailing_release():
 
 
 def test_windows_are_seeded_and_disjoint_across_the_campaign():
-    audit = json.loads(Path("results/campaign.json").read_text())
+    audit = json.loads(Path("results/classic-cpu.json").read_text())
     screens = audit["trials"][0]["clear_screens"]
     plan = list(sites(screens, 115))
     assert plan == list(sites(screens, 115)) and plan != list(sites(screens, 999))
@@ -181,35 +112,15 @@ def test_recurrent_history_is_causal_and_padded_like_the_player():
         assert torch.equal(batched[i, 0], x[max(0, i - HISTORY)])
 
 
-def test_ppo_resets_advantages_and_clips_both_sides():
-    rewards = torch.tensor([2.0, 1.0, 100.0])
-    values = torch.tensor([0.5, 0.0, 1.0])
-    assert torch.equal(
-        advantages(rewards, values, [False, True, True], 1.0, 1.0), torch.tensor([2.5, 1.0, 99.0])
-    )
-    new = torch.tensor([1.6, 0.4]).log()
-    assert clipped(new, torch.zeros(2), torch.tensor([1.0, -1.0])).item() == pytest.approx(-0.2)
-
-
-def test_recovery_excludes_no_effect_death_and_transient_matches():
+def test_recovery_excludes_death_overrun_and_transient_matches():
     case = Case(1, 1, "delay", 6, "hash")
     good = Episode(case, True, True, [False] * 5 + [True] * 3)
-    data = aggregate(
-        [
-            good,
-            replace(good, changed=False),
-            replace(good, survived=False),
-            replace(good, overrun=True),
-            replace(good, matched=[True] * 7 + [False]),
-        ]
-    )
-    assert data["trials"] == 5 and data["changed"] == 4
-    assert data["aligned"] == 2 and data["recovered"] == 1
-    assert data["survived"] == 3 and data["changed_survived"] == 2
-    delayed = replace(good, changed=False, first_late_change=2)
-    data = aggregate([delayed])
-    assert not data["changed"] and not data["recovered"]
-    assert data["delayed_changes"] == data["delayed_recoveries"] == 1
+    assert good.aligned and good.deviated
+    assert not replace(good, changed=False).deviated
+    assert not replace(good, survived=False).aligned
+    assert not replace(good, overrun=True).aligned
+    assert not replace(good, matched=[True] * 7 + [False]).aligned
+    assert replace(good, changed=False, first_late_change=2).deviated
 
 
 def test_identical_pixels_do_not_prove_unchanged_game_state():
@@ -219,7 +130,7 @@ def test_identical_pixels_do_not_prove_unchanged_game_state():
         meta={"rows": [row]}, pixels=torch.zeros((2, 3, 48, 64), dtype=torch.uint8)
     )
     image = np.zeros((48, 64), np.uint8)
-    assert compare(ref, 0, image, w) == (True, True, 3.0)
+    assert compare(ref, 0, image, w) == (True, True)
     assert compare(ref, 0, image, replace(w, health=20))[:2] == (True, False)
     assert compare(ref, 0, image + 1, w)[:2] == (False, False)
 
@@ -240,17 +151,15 @@ def test_exported_recurrent_player_matches_batched_inference(tmp_path):
         ),
         checkpoint,
     )
-    controller = Controller(checkpoint)
+    controller = Controller(checkpoint, mode="adaptive")
     rng = np.random.default_rng(1989)
     pictures = rng.integers(0, 256, size=(20, 80, 112, 3), dtype=np.uint8)
     inputs = History()
     with torch.no_grad():
         x = torch.from_numpy(np.stack([inputs.state(image) for image in pictures]))
         z, _ = net.eval()(x)
-        labels = logits(net, head, 0.8, windows(z)).argmax(1)
+        labels = (net.classify(z) + 0.8 * head(windows(z)[:, :-1])).argmax(1)
     assert [controller.choose(im) for im in pictures] == [controller.actions[i] for i in labels]
-    with pytest.raises(ValueError, match="memory"):
-        Controller(checkpoint, neural_only=False)
 
 
 def test_recurrent_fit_rejects_test_site_and_preserves_clean_actions(tmp_path):
@@ -272,7 +181,7 @@ def test_recurrent_fit_rejects_test_site_and_preserves_clean_actions(tmp_path):
         model=hashlib.sha256(source.read_bytes()).hexdigest(),
         trace="trace",
         seed=42,
-        anchors=[dict(step=1, split="test")],
+        anchors=[dict(step=1, split="test"), dict(step=2, split="train")],
         rows=[dict(move=dict(key="move", direction=1, hold=20))] * 12,
     )
     np.savez(path, images=np.zeros((12, 80, 112, 3), np.uint8), metadata=json.dumps(meta))
@@ -281,7 +190,21 @@ def test_recurrent_fit_rejects_test_site_and_preserves_clean_actions(tmp_path):
     torch.save(dict(steps=[1], reference_seed=42, trace="trace"), corrections)
     saved = tmp_path / "head.pt"
     with pytest.raises(ValueError, match="held-out"):
-        fit(reference, saved, corrections=corrections, epochs=1, threads=1)
-    fit(reference, saved, epochs=1, threads=1)
-    player = Controller(saved)
+        adapt(reference, corrections, saved, epochs=1, threads=1, warmup=1)
+    torch.save(
+        dict(
+            steps=[2],
+            reference_seed=42,
+            trace="trace",
+            context=reference.clean.context[:1],
+            labels=reference.labels[:1],
+        ),
+        corrections,
+    )
+    adapt(reference, corrections, saved, epochs=1, warmup=1, threads=1)
+    classic = Controller(saved)
+    assert classic.head is None
+    for weight, original in zip(classic.network.parameters(), net.parameters(), strict=True):
+        assert torch.equal(weight, original)
+    player = Controller(saved, mode="adaptive")
     assert all(player.choose(im).direction == 1 for im in reference.images)

@@ -29,23 +29,20 @@ class Reference:
         self.checkpoint = Path(checkpoint)
         self.fingerprint = file_hash(self.checkpoint)
         model = torch.load(checkpoint, weights_only=True, map_location="cpu")
-        if model["format"] != "vision-v1":
-            raise ValueError("Use an exported vision-v1 CNN as the reference")
-        self.controller = Controller(checkpoint)
-        if self.controller.head is not None or self.controller.margin:
-            raise ValueError("Use the original single-path CNN as the reference")
+        self.controller = Controller(checkpoint, mode="classic")
         self.index = {move: i for i, move in enumerate(self.controller.actions)}
         self.network = self.controller.network.requires_grad_(False)
         with np.load(source, allow_pickle=False) as f:
             self.images = f["images"]
-            if "metadata" in f:
-                self.meta = json.loads(str(f["metadata"]))
-                if self.meta["model"] != self.fingerprint:
-                    raise ValueError("Reference belongs to a different model")
-                moves = [Move(**row["move"]) for row in self.meta["rows"]]
-            else:
-                self.meta = None
-                moves = [Move(*move) for move in json.loads(str(f["actions"]))]
+            self.meta = json.loads(str(f["metadata"]))
+        # A prior archive from the frozen CNN is usable after combining the
+        # checkpoints. Also verify every clean prediction before training.
+        allowed = {self.fingerprint}
+        if model.get("parent"):
+            allowed.add(model["parent"])
+        if self.meta["model"] not in allowed:
+            raise ValueError("Reference belongs to a different model")
+        moves = [Move(**row["move"]) for row in self.meta["rows"]]
         self.labels = torch.tensor([self.index[m] for m in moves])
         history = History()
         self.pixels = torch.from_numpy(np.stack([history.state(im) for im in self.images]))
@@ -105,30 +102,16 @@ def correction_examples(reference, path):
     return Examples(data["context"], data["labels"])
 
 
-def fit(reference, output, *, corrections=None, epochs=40, seed=154, threads=3):
-    """Predict the next move from history, retaining the existing image classifier."""
-    if epochs < 1 or threads < 1:
-        raise ValueError("Use positive epochs and threads")
+def pretrain(reference, epochs=40, seed=154):
+    """Initialize the recurrent head on the clean route, entirely in memory."""
     torch.manual_seed(seed)
-    torch.set_num_threads(threads)
     head = TemporalHead(len(reference.index))
     opt = torch.optim.AdamW(head.parameters(), lr=0.003)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
     x, y = reference.clean.context, reference.labels
-    n = len(y)
-    extra = 0
-    if corrections:
-        data = correction_examples(reference, corrections)
-        x = torch.cat((x, data.context))
-        y = torch.cat((y, data.labels))
-        extra = len(y) - n
     base = reference.network.classify(x[:, -1])
     for epoch in range(epochs):
-        head.train()
-        order = torch.arange(n)
-        if extra:
-            order = torch.cat((order, n + torch.randint(extra, (n // 2,))))
-        for ids in order[torch.randperm(len(order))].split(96):
+        for ids in torch.randperm(len(y)).split(96):
             delta = head(x[ids, :-1])
             # The auxiliary task prevents the strong frozen classifier from
             # starving the recurrent weights of gradients on familiar views.
@@ -140,14 +123,4 @@ def fit(reference, output, *, corrections=None, epochs=40, seed=154, threads=3):
         sched.step()
         if (epoch + 1) % 10 == 0:
             print("GRU epoch", epoch + 1, "of", epochs, flush=True)
-    head.eval()
-    return save(
-        reference,
-        head,
-        output,
-        method="imitation",
-        correction_examples=extra,
-        corrections=file_hash(Path(corrections)) if corrections else None,
-        epochs=epochs,
-        seed=seed,
-    )
+    return head

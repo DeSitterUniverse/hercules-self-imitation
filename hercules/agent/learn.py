@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 from .dataset import index
@@ -60,34 +61,45 @@ def learn(folder, workers=8, rounds=500, seed=17, batches=None, runs=3):
         batch += 1
     if (folder / "stop").exists():
         return
-    import torch
-
+    from ..experiments.adapt import train as train_adaptive
     from .audit import audit
     from .dataset import collect
     from .evaluate import evaluate
-    from .policy import export, train
+    from .policy import train
 
-    dataset = folder / "verified.npz"
+    # Rerunning a completed search should leave its earlier weights and evidence intact.
+    training = folder / datetime.now().strftime("training-%Y%m%d-%H%M%S-%f")
+    training.mkdir()
+    dataset = training / "verified.npz"
     collect(folder, dataset)
-    candidate = folder / "training.pt"
-    deployed = folder / "vision.pt"
     for attempt in range(3):
         if (folder / "stop").exists():
             return
-        train(
-            [dataset],
-            candidate,
+        target = training / f"attempt-{attempt}"
+        base = target / "classic.pt"
+        errors = train(
+            dataset,
+            base,
             epochs=60 + 20 * attempt,
             threads=min(5, workers),
             seed=seed + attempt,
         )
-        model = torch.load(candidate, weights_only=True, map_location="cpu")
-        if model["errors"]:
+        if errors:
             continue
-        export(candidate, deployed)
-        results = folder / f"evaluation-{attempt}"
-        reports = evaluate(deployed, results, len(info["path"]), runs, workers=min(workers, runs))
-        data = audit(deployed, results, [dataset])
-        if all(r["won"] for r in reports):
+        results = target / "evaluation"
+        decisions = len(info["path"])
+        evaluate(base, results, decisions, runs, workers=min(workers, runs))
+        data = audit(base, results, [dataset])
+        if data["wins"] != runs:
+            continue
+        if (folder / "stop").exists():
+            return
+        # Freeze the verified network. Training the GRU cannot alter its Classic actions.
+        target = target / "adaptive"
+        deployed = train_adaptive(target, base, results / "audit.json", workers)
+        verified = target / "evaluation"
+        evaluate(deployed, verified, decisions, runs, mode="adaptive", workers=min(workers, runs))
+        data = audit(deployed, verified, [dataset])
+        if data["wins"] == runs:
             return data
     raise RuntimeError("No model passed every full-game trial. Training data and logs retained.")

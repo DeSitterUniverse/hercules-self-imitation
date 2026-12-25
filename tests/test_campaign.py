@@ -58,23 +58,21 @@ def test_completion_requires_consecutive_score_then_live_next_stage():
     )
 
 
-def test_export_does_not_depend_on_training_images_or_sequences(tmp_path):
+def test_fit_saves_only_weights_and_move_vocabulary(tmp_path):
     import torch
 
-    from hercules.agent.policy import Controller, export, train
+    from hercules.agent.policy import Controller, train
 
     data = tmp_path / "x.npz"
     image = np.full((80, 112, 3), 90, dtype=np.uint8)
     np.savez(data, images=np.stack([image] * 4), actions=json.dumps([["jump", LEFT, 36, 0]] * 4))
-    source = tmp_path / "x.pt"
     deployed = tmp_path / "deploy.pt"
-    train([data], source, epochs=1, threads=1)
-    export(source, deployed)
+    assert train(data, deployed, epochs=1, threads=1) == 0
     model = torch.load(deployed, weights_only=True)
     assert not set(model) & {"pixels", "visual", "recent", "labels", "runs"}
     assert Controller(deployed).choose(image) == Move("jump", LEFT, 36)
-    with pytest.raises(ValueError, match="memory"):
-        Controller(deployed, neural_only=False)
+    with pytest.raises(ValueError, match="requires a trained GRU"):
+        Controller(deployed, mode="adaptive")
 
 
 def test_new_game_waits_for_playability_after_scene_transition(monkeypatch):
@@ -234,23 +232,6 @@ def test_end_card_is_not_inferred_from_color_or_engine_mode():
         assert card(w, np.full((240, 350, 3), value, np.uint8)) is None
 
 
-def test_multi_action_targets_depend_on_views_and_not_labels_from_other_states():
-    import torch
-
-    from hercules.agent.policy import alternatives, separation
-
-    images = torch.tensor([[1], [1], [2], [2]])
-    targets = torch.tensor([0, 1, 2, 2])
-    soft = alternatives(images, targets, 3)
-    assert soft.tolist() == [[0.5, 0.5, 0], [0.5, 0.5, 0], [0, 0, 1], [0, 0, 1]]
-    logits = torch.tensor([[7.0, 6.9, 1], [7.0, 6.9, 1], [1.0, 0, 5], [1.0, 0, 5]])
-    margin = separation(logits, soft > 0)
-    assert 0.1 < margin < 4
-    assert torch.equal(logits >= logits.amax(1, keepdim=True) - margin, soft > 0)
-    logits[-1, 0] = 8
-    assert separation(logits, soft > 0) == 0
-
-
 def test_audit_checks_elapsed_frames_and_rejects_retrieval(tmp_path):
     from hercules.agent.audit import check_trace
 
@@ -292,35 +273,6 @@ def test_audit_waits_for_visible_score_and_counts_it_once(tmp_path, monkeypatch)
     for step in (2, 3):
         assert cv2.imwrite(str(tmp_path / f"event-{step}.png"), image[:, :, ::-1])
     assert clear_screens(rows, tmp_path) == [dict(level=2, step=2, frame=16)]
-
-
-def test_seed_only_changes_choices_inside_learned_margin(tmp_path):
-    import torch
-
-    from hercules.agent.policy import Controller, Vision
-
-    actions = [Move("move", LEFT, 24), Move("move", RIGHT, 24), Move("move", JUMP, 12)]
-    net = Vision(3)
-    with torch.no_grad():
-        net.classify.weight.zero_()
-        net.classify.bias.copy_(torch.tensor([3.0, 2.9, -1.0]))
-    model = tmp_path / "choices.pt"
-    from dataclasses import astuple
-
-    torch.save(
-        dict(
-            format="vision-v1",
-            margin=0.2,
-            vocab=[astuple(m) for m in actions],
-            weights=net.state_dict(),
-        ),
-        model,
-    )
-    image = np.zeros((80, 112, 3), dtype=np.uint8)
-    assert Controller(model).choose(image) == actions[0]
-    assert {Controller(model, sample_seed=seed).choose(image) for seed in (0, 1)} == set(
-        actions[:2]
-    )
 
 
 def test_unattended_search_revisits_and_rewinds_when_blocked(tmp_path, monkeypatch):

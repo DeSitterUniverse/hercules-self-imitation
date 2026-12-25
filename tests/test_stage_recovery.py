@@ -1,7 +1,7 @@
 """Behavioral checks for held-out stage trials and recovery training."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
+from dataclasses import replace
 from types import SimpleNamespace
 
 import cv2
@@ -9,12 +9,10 @@ import numpy as np
 import pytest
 import torch
 
-from hercules.agent.evaluate import progress
 from hercules.agent.moves import Move
 from hercules.agent.world import World
 from hercules.experiments.adapt import shifted_contexts, translate
 from hercules.experiments.disturb import disturb
-from hercules.experiments.finish import differences, verify_replay
 from hercules.experiments.learning import Reference, correction_examples
 from hercules.experiments.stages import (
     agree,
@@ -38,51 +36,6 @@ def test_clear_needs_correct_stage_visible_heading_and_no_death_during_move():
     assert outcome(w, w, 1, clear, False) == "death"
     assert outcome(w, replace(w, lives=3), 1, clear, True) == "death"
     assert outcome(w, replace(w, health=0), 1, clear, True) == "death"
-
-
-def test_full_game_selection_requires_matching_cases_and_different_stage_outcomes():
-    trial = dict(step=5, kind="delay", ticks=6, stage=1, changed=True, stop="clear")
-    other = dict(trial, step=13)
-    report = dict(trials=[trial, other])
-    failure = dict(trial, stop="death")
-    assert differences([report, report]) == []
-    assert differences([report, dict(trials=[other, failure])]) == [[trial, failure]]
-    with pytest.raises(ValueError, match="Different disturbance"):
-        differences([report, dict(trials=[other, dict(failure, ticks=8)])])
-    with pytest.raises(ValueError, match="Different test cases"):
-        differences([report, dict(trials=[other])])
-    with pytest.raises(ValueError, match="Duplicate"):
-        differences([report, dict(trials=[other, trial, trial])])
-
-
-def test_campaign_audit_rejects_a_substituted_input_or_missing_clear(tmp_path):
-    boot = dict(step=-1, t=4500, hp=128, lives=3, mode=1, scene=252, level=1, loading=0)
-    move = Move("move", RIGHT, 12)
-    rows = [
-        dict(boot, step=0, t=4512, move=asdict(move), executed=[[0, 6], [RIGHT, 6]]),
-        dict(boot, step=1, t=4524, move=asdict(move), mode=4, scene=0),
-    ]
-    case = dict(step=0, kind="delay", ticks=6, stop="clear", level=1, decisions=1, final_frame=4524)
-    report = dict(
-        memory=False,
-        forward_only=True,
-        events=[boot],
-        actions=2,
-        frames=4524,
-        last=dict(t=4524),
-        progress=progress([boot, *rows]),
-        won=False,
-    )
-    with pytest.raises(ValueError, match="Visible stage outcome"):
-        verify_replay(report, rows, tmp_path, case, "frame_limit")
-    clear = cv2.imread("docs/media/proof/event-526.png")
-    assert cv2.imwrite(str(tmp_path / "event-1.png"), clear)
-    assert verify_replay(report, rows, tmp_path, case, "frame_limit") == [
-        dict(level=1, step=1, frame=4524)
-    ]
-    rows[0]["executed"] = [[RIGHT, 12]]
-    with pytest.raises(ValueError, match="Unexpected injected"):
-        verify_replay(report, rows, tmp_path, case, "frame_limit")
 
 
 def test_reversal_preserves_other_buttons_and_trailing_input():

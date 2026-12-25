@@ -1,0 +1,237 @@
+{
+  "suite": "nearby",
+  "mode": "classic",
+  "model": "adapt.pt",
+  "sha256": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "seed": 115,
+  "forward_only": false,
+  "decision_limit": 750,
+  "frame_limit": 50000,
+  "outcomes": {
+    "clear": 3,
+    "death": 9
+  },
+  "summary": {
+    "clean": {
+      "trials": 3,
+      "clears": 3
+    },
+    "faults": {
+      "trials": 9,
+      "clears": 0
+    },
+    "changed": {
+      "trials": 9,
+      "clears": 0
+    },
+    "by_kind": {
+      "delay": {
+        "trials": 3,
+        "clears": 0
+      },
+      "release": {
+        "trials": 3,
+        "clears": 0
+      },
+      "wrong": {
+        "trials": 3,
+        "clears": 0
+      }
+    }
+  },
+  "trials": [
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 255,
+      "frames": 15642,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "c072762fbf59510fbc52a880737250bf5ff1f9eef1220c56038d1438ab184b18",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 149,
+      "frames": 6298,
+      "final_frame": 28105,
+      "lives": 3,
+      "hp": 0,
+      "trace": "35df06885a94a819ba282727295a7e7f6ba50ae3074d2b880bfb5110bd9057be",
+      "capture": "d0ebbb40343754ce9dc8ddac1bbadf9818f6a8ef487cddea1bfd9794499436ec"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 170,
+      "frames": 6390,
+      "final_frame": 28197,
+      "lives": 3,
+      "hp": 0,
+      "trace": "0b4656cd97d21a7deeea2205195a54b678d087427bdf941bfc09eb407978582a",
+      "capture": "3294d7a182a1bb429fda65d13cd832729381462013a906b2c702d4e62817e80f"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 222,
+      "frames": 8506,
+      "final_frame": 30313,
+      "lives": 3,
+      "hp": 0,
+      "trace": "c07baf8d1c44b2f97e59c68acbd9aa681c080751f4b46c260cd087c924bb3951",
+      "capture": "d5240380489d1465e9e7751ad2ba0cbcdb4a894cd8fb18720d667729ac25c92a"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 249,
+      "frames": 15570,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "9b0cd84087d575ebb0ae97c9def79706fd19dca313d75b6399acf2a7b4ca38e3",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 164,
+      "frames": 6318,
+      "final_frame": 28197,
+      "lives": 3,
+      "hp": 0,
+      "trace": "c8f4b000dcd380674bf2af2adb1b4ea00fb86dfc996579f85f1a0b837a14eb60",
+      "capture": "3294d7a182a1bb429fda65d13cd832729381462013a906b2c702d4e62817e80f"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 164,
+      "frames": 6318,
+      "final_frame": 28197,
+      "lives": 3,
+      "hp": 0,
+      "trace": "e079a2ef9c2a15be4ac7d203684d233aa2101cc461e9339431df8ba854f71919",
+      "capture": "3294d7a182a1bb429fda65d13cd832729381462013a906b2c702d4e62817e80f"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 127,
+      "frames": 5244,
+      "final_frame": 27123,
+      "lives": 3,
+      "hp": 0,
+      "trace": "5f48ec8a26773167d1fcded78b0993756dbec1ec88c0bc6b51c25030f131561e",
+      "capture": "540fbcbefb34c245f9fed2e62890b0f7991bbef8abdbf9ece5022cacdd2600b3"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 243,
+      "frames": 15498,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "aa2adcbfb96e299ad7a0b94773b09074ee936760d720db146d97d7f44687e200",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 179,
+      "frames": 6816,
+      "final_frame": 28767,
+      "lives": 3,
+      "hp": 0,
+      "trace": "00701a3ac42591ff4e34f1991ed556244e0f3bed20c511a92abcb330b839b640",
+      "capture": "2f4659faaa3cab628b5001fcc99bfd6e2f03d74d22635089441fe7627b9128da"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 181,
+      "frames": 6614,
+      "final_frame": 28565,
+      "lives": 3,
+      "hp": 0,
+      "trace": "9308ba440523508f01b8f423877444025a21c643f6a4527eaa23a086f4048a14",
+      "capture": "34705a8d535a96b2650e9721e1b574e634721d41193cf8e016e9a3117daf9eef"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 157,
+      "frames": 5622,
+      "final_frame": 27573,
+      "lives": 3,
+      "hp": 0,
+      "trace": "40e92d0812d91de11ea8b19fa7536a037747e5ccc7c0382c3080ddfd6382940b",
+      "capture": "4943a529345a09ecd1ae41bb3f8ac25102a2ab10174e92e05c1ada5a2af3fe5f"
+    }
+  ]
+}

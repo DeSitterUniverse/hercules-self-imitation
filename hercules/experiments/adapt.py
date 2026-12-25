@@ -1,4 +1,4 @@
-"""Fine-tune an existing GRU for sudden changes in the recent camera views."""
+"""Train Adaptive mode from a verified Classic campaign and disturbed practice views."""
 
 from pathlib import Path
 
@@ -6,9 +6,10 @@ import torch
 from torch.nn import functional as F
 
 from ..agent.dataset import file_hash
-from ..agent.policy import Controller
 from ..agent.temporal import HISTORY
-from .learning import correction_examples, save
+from .learning import correction_examples, pretrain, save
+from .recovery import harvest
+from .reference import reference
 
 SHIFTS = tuple((dx, 0) for dx in (-6, -3, -1, 1, 3, 6)) + ((0, -2), (0, 2))
 
@@ -43,22 +44,17 @@ def shifted_contexts(bank, ids, shift, length):
     return bank[shift[:, None], channels, index]
 
 
-def adapt(ref, initial, corrections, output, *, epochs=32, seed=421, threads=3):
+def adapt(ref, corrections, output, *, epochs=32, seed=421, threads=3, warmup=40):
     """Preserve clean actions while combining synthetic shifts and real recoveries."""
-    if epochs < 1 or threads < 1:
+    if min(epochs, threads, warmup) < 1:
         raise ValueError("Expected positive epochs and threads")
-    initial = Path(initial)
-    model = Controller(initial)
-    parent = torch.load(initial, map_location="cpu", weights_only=True).get("parent")
-    if model.head is None or model.planner is not None or parent != ref.fingerprint:
-        raise ValueError("Start with a GRU trained on this reference CNN")
     extra = correction_examples(ref, corrections)
     if not len(extra.labels):
         raise ValueError("Expected verified recovery examples")
-    torch.manual_seed(seed)
     torch.set_num_threads(threads)
+    head = pretrain(ref, epochs=warmup)
+    torch.manual_seed(seed)
     bank = feature_bank(ref)
-    head = model.head.train()
     optimizer = torch.optim.AdamW(head.parameters(), lr=0.001)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, epochs)
     for epoch in range(epochs):
@@ -87,7 +83,19 @@ def adapt(ref, initial, corrections, output, *, epochs=32, seed=421, threads=3):
         method="shift-augmentation",
         seed=seed,
         epochs=epochs,
-        initial=file_hash(initial),
+        warmup_epochs=warmup,
         corrections=file_hash(Path(corrections)),
         correction_examples=len(extra.labels),
     )
+
+
+def train(folder, model, audit, workers, practice=None):
+    """Rebuild the head without depending on any retired checkpoints."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=False)
+    ref = reference(practice or folder / "reference", model, audit)
+    corrections = folder / "corrections.pt"
+    harvest(ref, corrections, workers)
+    output = folder / "adapt.pt"
+    adapt(ref, corrections, output)
+    return output

@@ -70,10 +70,9 @@ def evaluate(
     decisions,
     runs=1,
     *,
-    memory=False,
+    mode="classic",
     speed=None,
     workers=1,
-    sample_seed=None,
     gpu=False,
 ):
     if min(decisions, runs, workers) < 1 or speed is not None and workers != 1:
@@ -88,15 +87,14 @@ def evaluate(
     def attempt(trial):
         if file_hash(checkpoint) != fingerprint:
             raise ValueError("Policy changed during evaluation")
-        seed = None if sample_seed is None else sample_seed + trial
-        controller = Controller(checkpoint, neural_only=not memory, sample_seed=seed, gpu=gpu)
+        controller = Controller(checkpoint, mode=mode, gpu=gpu)
         root = folder / f"trial-{trial:03}"
         root.mkdir(exist_ok=True)
         viewer = None
         if speed is not None:
             from ..play import Viewer
 
-            viewer = Viewer(speed, checkpoint, root, seed)
+            viewer = Viewer(speed, checkpoint, root, mode)
         with viewer or nullcontext(), Game(paths, forward_only=True, display=viewer) as game:
             w = new_game(game)
             digest = hashlib.sha256()
@@ -147,14 +145,14 @@ def evaluate(
                 checkpoint=fingerprint,
                 forward_only=game.forward_only,
                 trial=trial,
-                sample_seed=seed,
+                mode=mode,
                 actions=len(rows),
                 trace=digest.hexdigest(),
                 last=w.summary(),
                 events=events,
                 progress=account,
                 won="the_end" in account,
-                memory=memory,
+                memory=False,
                 frames=game.frame,
             )
             if controller.backend:
@@ -177,8 +175,8 @@ def evaluate(
         wins=sum(r["won"] for r in reports),
         unique_traces=len({r["trace"] for r in reports}),
         forward_only=all(r["forward_only"] for r in reports),
-        memory=memory,
-        sample_seed=sample_seed,
+        memory=False,
+        mode=mode,
         progress=[r["progress"] for r in reports],
     )
     if "backend" in reports[0]:

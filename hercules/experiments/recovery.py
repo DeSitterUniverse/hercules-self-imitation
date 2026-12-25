@@ -8,17 +8,11 @@ import torch
 from .trials import Workers, cases, rollout
 
 
-def teacher(labels):
-    # Only this training proposal has access to the original successful actions.
-    actions = iter(labels)
-    return lambda _: (next(actions), 0.0)
-
-
 def search(game, ref, case, attempts):
     """Validate alternatives in the emulator. Never label a failed recovery as a success."""
     start = case.step + 1
     teacher_labels = ref.labels[start : start + ref.meta["horizon"]].tolist()
-    result = rollout(game, ref, case, teacher(teacher_labels))
+    result = rollout(game, ref, case, teacher_labels)
     if not result.contexts or not result.deviated:
         return None, 1
     if result.aligned:
@@ -34,7 +28,7 @@ def search(game, ref, case, attempts):
     )
     tried = 1
     for alt in candidates[: attempts - 1]:
-        result = rollout(game, ref, case, teacher([alt, *teacher_labels[1:]]))
+        result = rollout(game, ref, case, [alt, *teacher_labels[1:]])
         tried += 1
         if result.aligned and result.deviated:
             return result, tried

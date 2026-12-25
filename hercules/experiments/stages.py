@@ -2,9 +2,7 @@
 
 import hashlib
 import json
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -14,9 +12,8 @@ from ..agent.ending import level_complete
 from ..agent.policy import Controller
 from ..agent.temporal import HISTORY
 from ..agent.world import measure, new_game, picture
-from ..sim import LEFT, RIGHT, Game, Paths
-from ..verify import check_files
-from .trials import Case, Workers, cases, initial, inject
+from ..sim import LEFT, RIGHT
+from .trials import Case, cases, initial, inject
 
 DECISIONS = 750
 FRAMES = 50_000
@@ -75,8 +72,8 @@ def outcome(previous, current, level, image, survived):
     return None
 
 
-def prime(ref, case, checkpoint, *, gpu=False):
-    policy = Controller(checkpoint, gpu=gpu)
+def prime(ref, case, checkpoint, mode, gpu):
+    policy = Controller(checkpoint, mode=mode, gpu=gpu)
     # Eight preceding images plus the image at the decision being changed.
     # Subsequent decisions use only what this emulator actually renders.
     for image in ref.images[max(0, case.step - HISTORY - 2) : case.step + 1]:
@@ -96,38 +93,34 @@ def agree(policies, image):
     return first
 
 
-def continuation(game, ref, episode, policies):
-    case = episode.case
+def continuation(game, policies, level, *, image=None, survived=True):
+    """Play until a visible clear, a failure or the shared budget expires."""
     world = measure(game)
     start = world.frame
-    level = ref.meta["rows"][case.step - 1]["level"]
-    stop = outcome(world, world, level, game.last_image, episode.survived)
+    # After a restore the emulator has no current framebuffer. The verified
+    # last view at a route handoff supplies the first policy observation.
+    stop = None if image is not None else outcome(world, world, level, game.last_image, survived)
     digest = hashlib.sha256()
     moves = []
     while not stop:
         if len(moves) >= DECISIONS:
             stop = "decision_limit"
             break
-        image = picture(game)
-        move = agree(policies, image)
+        view = picture(game) if image is None else image
+        move = agree(policies, view)
+        image = None
         if world.frame - start + move.frames > FRAMES:
             stop = "frame_limit"
             break
         action = move.inputs()
         moves.append(action)
-        digest.update(image.tobytes())
+        digest.update(view.tobytes())
         digest.update(json.dumps(action).encode())
         status, _ = game.step(action)
         previous, world = world, measure(game)
         stop = outcome(previous, world, level, game.last_image, bool(status.health))
 
     return dict(
-        stage=case.stage,
-        level=level,
-        step=case.step,
-        kind=case.kind,
-        ticks=case.ticks,
-        changed=episode.changed,
         stop=stop,
         decisions=len(moves),
         frames=world.frame - start,
@@ -138,8 +131,7 @@ def continuation(game, ref, episode, policies):
     ), moves
 
 
-def capture_trial(game, folder, model, row, moves):
-    stem = folder / f"{row['step']:04}-{row['kind']}"
+def capture_trial(game, stem, row, moves):
     capture = stem.with_suffix(".png")
     if not cv2.imwrite(str(capture), game.last_image[:, :, ::-1]):
         raise OSError(capture)
@@ -147,43 +139,57 @@ def capture_trial(game, folder, model, row, moves):
         raise ValueError("Saved capture is missing the LEVEL COMPLETE heading")
     result = dict(**row, capture=file_hash(capture))
     stem.with_suffix(".json").write_text(json.dumps(dict(**result, actions=moves)))
-    print(model.name, stem.name, row["stop"], len(moves), row["final_frame"], flush=True)
+    print(stem.parent.name, stem.name, row["stop"], len(moves), row["final_frame"], flush=True)
     return result
 
 
-def play(game, ref, case, folders, *, gpu=False):
+def run_trial(game, ref, case, policies, episode, folders):
+    level = ref.meta["rows"][case.step - 1]["level"]
+    result, moves = continuation(game, policies, level, survived=episode.survived)
+    row = dict(
+        stage=case.stage,
+        level=level,
+        step=case.step,
+        kind=case.kind,
+        ticks=case.ticks,
+        changed=episode.changed,
+        **result,
+    )
+    return {
+        mode: capture_trial(game, folders[mode] / f"{case.step:04}-{case.kind}", row, moves)
+        for mode in policies
+    }
+
+
+def play(game, ref, case, model, folders, gpu):
     results = {}
     while len(results) < len(folders):
-        # On disagreement, the other policies restart at the same *initial*
-        # snapshot with fresh visual history. No policy ever resumes mid-trial.
-        policies = {m: prime(ref, case, m, gpu=gpu) for m in folders if m not in results}
+        # On disagreement replay from the original snapshot, never midway.
+        policies = {
+            mode: prime(ref, case, model, mode, gpu) for mode in folders if mode not in results
+        }
         _, episode = initial(game, ref, case)
-        row, moves = continuation(game, ref, episode, policies)
-        for model, policy in policies.items():
-            trial = dict(row, backend=policy.backend) if gpu else row
-            results[model] = capture_trial(game, folders[model], model, trial, moves)
+        results.update(run_trial(game, ref, case, policies, episode, folders))
     return results
 
 
-def from_boot(paths, ref, case, model, folder, *, gpu=False):
+def from_boot(game, ref, case, model, mode, folders, gpu):
     """Independently reproduce a selected site without any state transfer."""
-    policy = Controller(model, gpu=gpu)
-    with Game(paths, forward_only=True) as game:
-        new_game(game)
-        for i in range(case.step + 1):
-            image = picture(game)
-            move = policy.choose(image)
-            if move != ref.controller.actions[ref.labels[i]] or not np.array_equal(
-                image, ref.images[i]
-            ):
-                raise ValueError(f"Clean prefix diverged at decision {i}")
-            if i < case.step:
-                game.step(move.inputs())
-        _, episode = inject(game, ref, case, measure(game), move.inputs())
-        row, moves = continuation(game, ref, episode, {model: policy})
-        if gpu:
-            row["backend"] = policy.backend
-        return capture_trial(game, folder, model, row, moves)
+    if not game.forward_only:
+        raise ValueError("Power-on checks require a forward-only game")
+    policy = Controller(model, mode=mode, gpu=gpu)
+    new_game(game)
+    for i in range(case.step + 1):
+        image = picture(game)
+        move = policy.choose(image)
+        if move != ref.controller.actions[ref.labels[i]] or not np.array_equal(
+            image, ref.images[i]
+        ):
+            raise ValueError(f"Clean prefix diverged at decision {i}")
+        if i < case.step:
+            game.step(move.inputs())
+    _, episode = inject(game, ref, case, measure(game), move.inputs())
+    return run_trial(game, ref, case, {mode: policy}, episode, folders)[mode]
 
 
 def summarize(rows):
@@ -201,62 +207,3 @@ def summarize(rows):
             for k in sorted({r["kind"] for r in faults})
         },
     )
-
-
-def stages(
-    ref, models, output, workers, *, reverse=False, nearby_step=None, boot_step=None, gpu=False
-):
-    models, output = list(map(Path, models)), Path(output)
-    if not models or len({m.stem.casefold() for m in models}) != len(models):
-        raise ValueError("Use distinct model names")
-    hashes = {m: file_hash(m) for m in models}
-    if reverse:
-        protocol, cases_to_play = "stage-reverse-v1", reversals(ref)
-    elif nearby_step is not None:
-        protocol, cases_to_play = "stage-nearby-v1", nearby_cases(ref, nearby_step)
-    else:
-        protocol, cases_to_play = "stage-recovery-v1", assessment_cases(ref)
-    jobs = list(cases_to_play)
-    if boot_step is not None:
-        jobs = [c for c in jobs if c.step == boot_step]
-    if not jobs:
-        raise ValueError("Missing held-out positions")
-    folders = {m: output / m.stem if len(models) > 1 else output for m in models}
-    if len(models) > 1:
-        output.mkdir(parents=True, exist_ok=False)
-    for folder in folders.values():
-        folder.mkdir(parents=True, exist_ok=False)
-    if boot_step is None:
-        with Workers(workers) as pool:
-            results = pool.run(lambda game, case: play(game, ref, case, folders, gpu=gpu), jobs)
-    else:
-        paths = Paths.local()
-        check_files(paths)
-        with ThreadPoolExecutor(workers) as pool:
-            tasks = [
-                {
-                    m: pool.submit(from_boot, paths, ref, c, m, folder, gpu=gpu)
-                    for m, folder in folders.items()
-                }
-                for c in jobs
-            ]
-            results = [{m: task.result() for m, task in group.items()} for group in tasks]
-    if any(file_hash(m) != hashes[m] for m in models):
-        raise ValueError("Checkpoint changed during evaluation")
-    metadata = dict(
-        protocol=protocol,
-        forward_only=boot_step is not None,
-        reference=ref.meta["trace"],
-        seed=ref.meta["seed"],
-        decision_limit=DECISIONS,
-        frame_limit=FRAMES,
-    )
-    if nearby_step is not None:
-        metadata["anchor"] = nearby_step
-    for m, folder in folders.items():
-        rows = [result[m] for result in results]
-        report = dict(
-            **metadata, model=m.name, sha256=hashes[m], summary=summarize(rows), trials=rows
-        )
-        (folder / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-        print(m.name, report["summary"], flush=True)
