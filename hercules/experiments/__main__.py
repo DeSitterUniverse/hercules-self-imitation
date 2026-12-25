@@ -10,6 +10,7 @@ from .diversify import diversify, drift
 from .finish import finish
 from .forward import stress
 from .learning import Reference, fit
+from .overlap import overlap
 from .ppo import tune
 from .recovery import harvest
 from .reference import prepare
@@ -40,6 +41,7 @@ def main(argv=None):
         ("reserve", "Freeze held-out handoffs on verified alternate paths"),
         ("routes", "Compare controllers from the same alternate paths"),
         ("candidates", "Check the planner's proposals against unambiguous donor moves"),
+        ("overlap", "Compare route views and histories to the planner's training data"),
         ("diversify", "Compose alternate demonstrations from the harvest report"),
         ("drift", "Check whether the same local changes affect later views"),
         ("fit", "Train a GRU on CNN features, optionally including recoveries"),
@@ -54,11 +56,11 @@ def main(argv=None):
         p = commands.add_parser(task, help=description)
         p.add_argument("reference", type=Path, help="Practice directory or reference.npz")
         p.add_argument("output", type=Path)
-        if task not in ("fit", "adapt", "world", "candidates"):
+        if task not in ("fit", "adapt", "world", "candidates", "overlap"):
             p.add_argument("--workers", type=int, default=6)
         if task == "harvest":
             p.add_argument("--attempts", type=int, default=2)
-        if task in ("branches", "world"):
+        if task in ("branches", "world", "overlap"):
             p.add_argument("--initial", type=Path, default=Path("checkpoints/adapt.pt"))
         if task == "branches":
             p.add_argument("--partial", action="store_true", help="Branch partway through moves")
@@ -69,10 +71,14 @@ def main(argv=None):
             p.add_argument("--epochs", type=int, default=8)
             p.add_argument("--seed", type=int, default=817)
             p.add_argument("--threads", type=int, default=1)
-        if task in ("routes", "candidates"):
+        if task in ("routes", "candidates", "overlap"):
             p.add_argument("--bank", type=Path, required=True)
-        if task == "candidates":
+        if task in ("candidates", "overlap"):
             p.add_argument("model", type=Path)
+        if task == "overlap":
+            p.add_argument("--branches", type=Path, required=True)
+            p.add_argument("--timing", type=Path, required=True)
+            p.add_argument("--corrections", type=Path, required=True)
         if task == "routes":
             p.add_argument("--boot-point", action="append", help="Repeat a named handoff from BIOS")
             p.add_argument(
@@ -126,7 +132,7 @@ def main(argv=None):
     if source.is_dir():
         source = source / "reference.npz"
     protected = [source, args.base, *getattr(args, "models", [])]
-    for key in ("corrections", "initial"):
+    for key in ("corrections", "initial", "model", "warm_start"):
         if getattr(args, key, None):
             protected.append(getattr(args, key))
     if args.output.resolve() in {p.resolve() for p in protected} or args.output.exists():
@@ -136,7 +142,7 @@ def main(argv=None):
     ):
         parser.error("Provide an unused .pt path with room for the .json log")
     if (
-        args.task in ("benchmark", "stress", "transfer", "drift", "candidates")
+        args.task in ("benchmark", "stress", "transfer", "drift", "candidates", "overlap")
         and args.output.suffix != ".json"
     ):
         parser.error("Use a .json report path")
@@ -168,6 +174,17 @@ def main(argv=None):
         reserve_routes(ref, args.output, args.workers)
     elif args.task == "candidates":
         candidates(ref, args.bank, args.model, args.output)
+    elif args.task == "overlap":
+        overlap(
+            ref,
+            args.model,
+            args.bank,
+            args.initial,
+            args.corrections,
+            args.branches,
+            args.timing,
+            args.output,
+        )
     elif args.task == "routes":
         play_routes(
             ref,

@@ -10,6 +10,8 @@ from ..agent.policy import Controller
 from ..agent.temporal import HISTORY
 from .learning import correction_examples, save
 
+SHIFTS = tuple((dx, 0) for dx in (-6, -3, -1, 1, 3, 6)) + ((0, -2), (0, 2))
+
 
 def translate(pixels, dx, dy):
     """Translate without wrapping pixels from the opposite edge."""
@@ -22,9 +24,8 @@ def translate(pixels, dx, dy):
 def feature_bank(ref):
     # A view occurs in three consecutive CNN inputs. Change each copy from
     # the same boundary onwards, including partially shifted input stacks.
-    shifts = [(dx, 0) for dx in (-6, -3, -1, 1, 3, 6)] + [(0, -2), (0, 2)]
     bank = []
-    for dx, dy in shifts:
+    for dx, dy in SHIFTS:
         altered = ref.pixels.clone()
         features = [ref.clean.context[:, -1]]
         for channel in range(3):
