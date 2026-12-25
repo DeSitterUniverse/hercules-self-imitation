@@ -7,9 +7,17 @@ from dataclasses import replace
 import pytest
 
 from hercules.agent.moves import Move, movements, sample
-from hercules.agent.search import Experience, changes, damage, value
+from hercules.agent.search import (
+    Experience,
+    FrameBudget,
+    FrameLimitReached,
+    SearchGame,
+    changes,
+    damage,
+    value,
+)
 from hercules.agent.world import BASE, Object, World, decode
-from hercules.sim import JUMP, RIGHT, Game
+from hercules.sim import JUMP, RIGHT, Game, Paths
 
 
 def test_game_controls_are_bounded_and_held_inputs_can_cross_decisions():
@@ -77,6 +85,29 @@ def test_context_transfer_uses_relative_features():
     assert not brain.recall((11, 0, 1, 0))
     brain.add((10, 0, 1, 0), action, -21)
     assert not brain.recall((10, 0, 1, 0))
+
+
+def test_search_budget_stops_at_the_first_move_that_does_not_fit():
+    budget = FrameBudget(11)
+    budget.reserve(9)
+    with pytest.raises(FrameLimitReached):
+        budget.reserve(4)
+    with pytest.raises(FrameLimitReached):
+        budget.reserve(1)
+    assert budget.used == 9 and budget.exhausted
+
+
+@pytest.mark.live
+def test_search_budget_counts_executed_frames_across_restores():
+    budget = FrameBudget(9)
+    with SearchGame(Paths.local(), budget) as game:
+        game.step(((0, 4),))
+        game.restore()
+        game.step(((0, 2), (RIGHT, 3)))
+        assert game.frame == 5 and budget.used == 9
+        with pytest.raises(FrameLimitReached):
+            game.step(((0, 1),))
+        assert game.frame == 5 and budget.used == 9
 
 
 @pytest.mark.live

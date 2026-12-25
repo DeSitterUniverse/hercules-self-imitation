@@ -17,7 +17,6 @@ def settle(search, node):
     g.resume(node.state)
     for ticks in range(120, 1441, 120):
         read, _ = g.step(((0, 120),))
-        search.frames += 120
         w = measure(g)
         if not read.health or w.lives < node.world.lives or w.gauge:
             break
@@ -39,7 +38,6 @@ def advance(search, node):
     for k in range(100):
         move = Move("button", JUMP, 114) if confirmed and not credits else Move("move", 0, 120)
         g.step(move.inputs())
-        search.frames += move.frames
         w = measure(g)
         pending += 1
         title = card(w, g.last_image)

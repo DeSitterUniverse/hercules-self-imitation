@@ -35,7 +35,6 @@ def resolve(search, root, limit=6):
                 search.pool.map(search.trial, [(j, best, p) for j, p in enumerate(batch)])
             )
             search.round += 1
-            search.frames += sum(m.frames for p in batch for m in p)
             for j, stages in enumerate(results):
                 if not stages:
                     continue

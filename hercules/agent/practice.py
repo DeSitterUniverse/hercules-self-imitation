@@ -85,7 +85,6 @@ def repeat(search, root, rounds=9):
         batch = plans[k : k + n]
         trials = list(search.pool.map(search.trial, [(j, root, p) for j, p in enumerate(batch)]))
         search.round += 1
-        search.frames += sum(m.frames for p in batch for m in p)
         outcomes = []
         for j, steps in enumerate(trials):
             if not steps:
@@ -127,7 +126,6 @@ def align(search, root, skill):
         ]
         data = list(search.pool.map(search.trial, [(j, start, p) for j, p in enumerate(tests)]))
         search.round += 1
-        search.frames += sum(m.frames for p in tests for m in p)
         for j, result in enumerate(data):
             if not result:
                 continue
@@ -189,9 +187,7 @@ def persist(search, root, rounds=10):
             return None
         group = variants[i : i + n]
 
-        lengths = [0] * len(group)
-
-        def run(j, group=group, lengths=lengths):
+        def run(j, group=group):
             g = search.games[j]
             g.resume(start.state)
             previous = start.world
@@ -199,7 +195,6 @@ def persist(search, root, rounds=10):
             for _ in range(rounds):
                 for m in group[j]:
                     read, _ = g.step(m.inputs())
-                    lengths[j] += m.frames
                     s = measure(g)
                     if not read.health or not s.health or s.lives < w.lives:
                         return None
@@ -215,7 +210,6 @@ def persist(search, root, rounds=10):
 
         outcomes = list(search.pool.map(run, range(len(group))))
         search.round += 1
-        search.frames += sum(lengths)
         viable = [
             (steps[-1][-1].gauge, -steps[-1][-1].health, len(steps), j)
             for j, steps in enumerate(outcomes)

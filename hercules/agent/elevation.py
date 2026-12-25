@@ -25,7 +25,6 @@ def ancestor(search, node, index):
         for row in node.history[len(path) : index]:
             move = Move(*row["move"])
             g.step(move.inputs())
-            search.frames += move.frames
         w = measure(g)
         expected = node.history[index - 1] if index else info["world"]
         if any(expected[k] != v for k, v in w.summary().items()):
@@ -56,7 +55,6 @@ def alternatives(search, node):
                     m = Move("move", mask, min(10, frames))
                     frames -= m.frames
                     g.step(m.inputs())
-                    search.frames += m.frames
                     s = entries[-1]
                     t = measure(g)
                     if not t.hero or t.scene != start.world.scene:
@@ -83,7 +81,6 @@ def recover_altitude(search, node):
                 outcomes = list(
                     search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(batch)])
                 )
-                search.frames += sum(m.frames for _, p in batch for m in p)
                 search.round += 1
                 for j, stages in enumerate(outcomes):
                     if not stages:
@@ -113,7 +110,6 @@ def recover_altitude(search, node):
                     extra = search.rng.choice([SWORD, PUNCH, L1, R1, 0])
                     plans.append((j, s, (Move("move", mask | extra, 12), Move("move", mask, 100))))
                 outcomes = list(search.pool.map(search.trial, plans))
-                search.frames += sum(m.frames for _, _, p in plans for m in p)
                 search.round += 1
                 survivors = []
                 for j, stages in enumerate(outcomes):

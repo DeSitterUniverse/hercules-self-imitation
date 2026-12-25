@@ -42,7 +42,6 @@ def stream(search, root, limit=550):
 
         results = list(search.pool.map(test, range(len(plans))))
         search.round += 1
-        search.frames += sum(search.games[j].frame - p[0].world.frame for j, p in enumerate(plans))
         scores = []
         for j, stages in enumerate(results):
             if not stages:

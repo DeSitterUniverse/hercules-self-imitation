@@ -27,7 +27,6 @@ def side_paths(search, node, span=3600, *, only_new=False):
                     search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(batch)])
                 )
                 search.round += 1
-                search.frames += sum(p[0].frames for o, p in batch)
                 for j, stages in enumerate(probes):
                     if not stages:
                         continue
@@ -54,7 +53,6 @@ def side_paths(search, node, span=3600, *, only_new=False):
         g.resume(source.state)
         m = Move("move", LEFT, 14) if not obstacles else Move("jump", LEFT, 72)
         status, _ = g.step(m.inputs())
-        search.frames += m.frames
         s = measure(g)
         if (
             not status.health

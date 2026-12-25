@@ -33,7 +33,6 @@ def flights(search, initial, direction, span=960):
         m = Move("move", direction, 2)
         r, _ = g.step(m.inputs())
         s = measure(g)
-        search.frames += m.frames
         if not s.hero or not r.health or s.lives < start.lives:
             break
         trace = extend(
@@ -75,7 +74,6 @@ def climb(search, node):
                 search.pool.map(search.trial, [(j, o, plan) for j, o in enumerate(batch)])
             )
             search.round += 1
-            search.frames += len(batch) * sum(m.frames for m in plan)
             for j, stages in enumerate(outcomes):
                 if not stages:
                     continue
@@ -105,7 +103,6 @@ def climb(search, node):
                         search.pool.map(search.trial, [(j, o, p) for j, p in enumerate(batch)])
                     )
                     search.round += 1
-                    search.frames += sum(p[0].frames for p in batch)
                     for j, steps in enumerate(outcomes):
                         if not steps:
                             continue

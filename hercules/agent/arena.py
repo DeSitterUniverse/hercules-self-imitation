@@ -185,7 +185,6 @@ def arena(search, node, limit=220):
         ][:n]
         outcomes = list(search.pool.map(search.trial, [(j, node, p) for j, p in enumerate(probes)]))
         search.round += 1
-        search.frames += sum(p[0].frames for p in probes)
         viable = [
             (len(v[-1][-1].targets), v[-1][-1].health, j)
             for j, v in enumerate(outcomes)
@@ -238,7 +237,6 @@ def arena(search, node, limit=220):
             search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(plans)])
         )
         search.round += 1
-        search.frames += sum(m.frames for o, p in plans for m in p)
         candidates = []
         for j, stages in enumerate(outcomes):
             if not stages:

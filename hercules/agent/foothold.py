@@ -19,7 +19,6 @@ def leap(search, node):
         opts = trial[i : i + n]
         rs = list(search.pool.map(search.trial, [(j, node, p) for j, p in enumerate(opts)]))
         search.round += 1
-        search.frames += sum(m.frames for p in opts for m in p)
         for j, stages in enumerate(rs):
             if not stages:
                 continue

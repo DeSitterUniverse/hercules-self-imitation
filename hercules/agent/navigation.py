@@ -30,7 +30,6 @@ def explore(search, node, limit=50):
                 search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(batch)])
             )
             search.round += 1
-            search.frames += sum(m.frames for o, p in batch for m in p)
             for j, stages in enumerate(outcomes):
                 if not stages:
                     continue
@@ -81,7 +80,6 @@ def collision(search, node):
         batch = plans[i : i + n]
         outcomes = list(search.pool.map(search.trial, [(j, node, p) for j, p in enumerate(batch)]))
         search.round += 1
-        search.frames += sum(m.frames for p in batch for m in p)
         for j, stages in enumerate(outcomes):
             if not stages:
                 continue

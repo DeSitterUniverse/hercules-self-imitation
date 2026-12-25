@@ -64,7 +64,6 @@ def pulse_search(search, root, *, horizon=920, batches=5):
 
         results = list(search.pool.map(run, range(len(options))))
         search.round += 1
-        search.frames += sum(spent)
         print(
             "pulse trials",
             [

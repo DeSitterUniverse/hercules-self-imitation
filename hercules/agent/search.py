@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from threading import Lock
 
 import cv2
 
@@ -18,6 +19,39 @@ from ..verify import check_files
 from .ending import card
 from .moves import DOWN, JUMP, L1, LEFT, PUNCH, R1, RIGHT, SWORD, UP, Move, movements, sample
 from .world import measure, new_game
+
+
+class FrameLimitReached(Exception):
+    """A whole search action would exceed the remaining frame budget."""
+
+
+class FrameBudget:
+    """Count pad frames across all workers, independent of snapshot restores."""
+
+    def __init__(self, limit=None):
+        self.limit = limit
+        self.used = 0
+        self.lock = Lock()
+        self.exhausted = False
+
+    def reserve(self, frames):
+        with self.lock:
+            if self.exhausted or self.limit is not None and self.used + frames > self.limit:
+                self.exhausted = True
+                raise FrameLimitReached
+            self.used += frames
+
+
+class SearchGame(Game):
+    def __init__(self, paths, budget):
+        super().__init__(paths, boot=True)
+        self.budget = budget
+
+    def step(self, action, render=True):
+        # Game checks the returned frame against the entire action duration.
+        # Unattempted moves after a failed trial never reach this boundary.
+        self.budget.reserve(sum(n for _, n in action))
+        return super().step(action, render)
 
 
 def context(w):
@@ -236,7 +270,9 @@ class Search:
         self.pool = pool
         self.rng = random.Random(seed)
         self.brain = Experience()
-        self.frames = 0
+        self.budget = games[0].budget
+        self.frame_offset = -self.budget.used
+        self.frame_accounting = "controller-frames-v1"
         self.round = 0
         self.archive = []
         self.best = None
@@ -245,7 +281,8 @@ class Search:
         folder = self.folder
         meta = dict(
             round=self.round,
-            frames=self.frames,
+            frames=self.frame_offset + self.budget.used,
+            frame_accounting=self.frame_accounting,
             world=node.world.summary(),
             engine=node.world.engine(),
             complete=card(node.world, node.image) == "the_end",
@@ -265,7 +302,8 @@ class Search:
         if (self.folder / "latest").exists():
             path = self.folder / (self.folder / "latest").read_text()
             info = json.loads(path.with_suffix(".json").read_text())
-            self.frames = info["frames"]
+            self.frame_offset += info["frames"]
+            self.frame_accounting = info.get("frame_accounting", "includes-legacy-estimates")
             self.round = info["round"]
             data = zlib.decompress(path.with_suffix(".z").read_bytes())
             g.resume(data)
@@ -305,7 +343,6 @@ class Search:
     def expand(self, node, plans, stuck):
         self.round += 1
         results = list(self.pool.map(self.trial, [(i, node, m) for i, m in enumerate(plans)]))
-        self.frames += sum(a.frames for p in plans for a in p)
         best = None
         for i, stages in enumerate(results):
             if not stages:
@@ -548,15 +585,18 @@ class Search:
         self.checkpoint(node)
 
 
-def train(folder, workers=7, rounds=500, seed=17, revisit=False, campaign=True, *, rewind=0):
+def train(
+    folder, workers=7, rounds=500, seed=17, revisit=False, campaign=True, *, rewind=0, budget=None
+):
     paths = Paths.local()
     check_files(paths)
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    with ExitStack() as stack:
-        pool = stack.enter_context(ThreadPoolExecutor(workers))
+    budget = budget or FrameBudget()
+    # Join in-flight trials before closing their emulators, even at a hard limit.
+    with ExitStack() as stack, ThreadPoolExecutor(workers) as pool:
         games = list(
-            pool.map(lambda _: stack.enter_context(Game(paths, boot=True)), range(workers))
+            pool.map(lambda _: stack.enter_context(SearchGame(paths, budget)), range(workers))
         )
         count = 0
         while rounds > 0 and not (folder / "stop").exists():

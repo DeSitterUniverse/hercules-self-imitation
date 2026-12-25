@@ -75,7 +75,6 @@ def contact(search, source, goal, travel):
             m = Move("move", RIGHT, 12)
         r, _ = g.step(m.inputs())
         elapsed += m.frames
-        search.frames += m.frames
         t = measure(g)
         if not r.health or not t.hero or t.scene != s.scene:
             break
@@ -133,7 +132,6 @@ def follow_through(search, node):
             jobs = [(j, settled, p) for j, p in enumerate(batch)]
             outcomes = list(search.pool.map(search.trial, jobs))
             search.round += 1
-            search.frames += sum(m.frames for p in batch for m in p)
             winners = []
             for j, stages in enumerate(outcomes):
                 if stages:
@@ -232,7 +230,6 @@ def retry_approach(search, node, limit=108):
                 results = list(
                     search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(batch)])
                 )
-                search.frames += sum(m.frames for _, p in batch for m in p)
                 search.round += 1
                 trials += 1
                 wins = []

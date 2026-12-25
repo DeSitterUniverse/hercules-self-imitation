@@ -71,7 +71,6 @@ def repair(search, node, limit=65):
             search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(trials)])
         )
         search.round += 1
-        search.frames += sum(p[0].frames for o, p in trials)
         options = []
         for j, steps in enumerate(results):
             if not steps:

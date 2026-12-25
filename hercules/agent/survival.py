@@ -93,7 +93,6 @@ def survival(search, root, limit=285):
             search.pool.map(search.trial, [(j, node, p) for j, (node, p) in enumerate(plans)])
         )
         search.round += 1
-        search.frames += sum(m.frames for _, p in plans for m in p)
         results = []
         for j, steps in enumerate(outcomes):
             if not steps:

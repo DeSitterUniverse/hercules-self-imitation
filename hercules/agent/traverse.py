@@ -16,7 +16,6 @@ def running_starts(search, node, span=3800, step=16):
     for _ in range(100):
         m = Move("move", LEFT, step) if not fails else Move("jump", LEFT, 60)
         g.step(m.inputs())
-        search.frames += m.frames
         s = measure(g)
         if not s.hero or not s.health or s.lives < w.lives or s.scene != w.scene:
             break
@@ -37,7 +36,6 @@ def running_starts(search, node, span=3800, step=16):
     for _ in range(110):
         m = Move("move", RIGHT, step)
         g.step(m.inputs())
-        search.frames += m.frames
         s = measure(g)
         if not s.hero or not s.health or s.lives < w.lives or s.scene != w.scene:
             break
@@ -67,7 +65,6 @@ def sustain(search, node):
             outcomes = list(
                 search.pool.map(search.trial, [(j, o, (m,)) for j, o in enumerate(batch)])
             )
-            search.frames += len(batch) * m.frames
             search.round += 1
             for j, stages in enumerate(outcomes):
                 if not stages:
@@ -105,7 +102,6 @@ def sustain(search, node):
                 options.append((j, o, plan))
             outcomes = list(search.pool.map(search.trial, options))
             search.round += 1
-            search.frames += sum(m.frames for j, o, p in options for m in p)
             alive = []
             for j, stages in enumerate(outcomes):
                 if not stages:
@@ -168,7 +164,6 @@ def disengage(search, track, node):
                 search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(batch)])
             )
             search.round += 1
-            search.frames += len(batch) * 48
             for j, stages in enumerate(outcomes):
                 if not stages:
                     continue

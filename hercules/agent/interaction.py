@@ -51,7 +51,6 @@ def interact(search, node):
         tests = todo[i : i + n]
         outcomes = list(search.pool.map(search.trial, [(j, node, p) for j, p in enumerate(tests)]))
         search.round += 1
-        search.frames += sum(m.frames for p in tests for m in p)
         for j, steps in enumerate(outcomes):
             if not steps:
                 continue
@@ -115,7 +114,6 @@ def departure(search, node):
         batch = plans[k : k + n]
         data = list(search.pool.map(search.trial, [(j, start, p) for j, p in enumerate(batch)]))
         search.round += 1
-        search.frames += sum(m.frames for p in batch for m in p)
         for j, steps in enumerate(data):
             if not steps:
                 continue

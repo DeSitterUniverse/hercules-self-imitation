@@ -12,7 +12,6 @@ def continuous_motion(search, node):
         return False
     tests = [(i, node, (Move("move", k, 80),)) for i, k in enumerate([UP, DOWN])]
     trials = list(search.pool.map(search.trial, tests))
-    search.frames += 160
     if not all(trials):
         return False
     a, b = (steps[-1][-1] for steps in trials)
@@ -80,12 +79,10 @@ def step(search, node, horizon=96):
         n = min(len(options), len(search.games))
 
     tiebreak = [rng.random() for _ in range(n)]
-    spent = [horizon] * n
 
     def trial(j):
         game = search.games[j]
         stages = rollout(game, node, options[j])
-        spent[j] = game.frame - w.frame
         if not stages:
             return None
         end = stages[-1][-1]
@@ -106,7 +103,6 @@ def step(search, node, horizon=96):
 
     results = [r for r in search.pool.map(trial, range(n)) if r]
     search.round += 1
-    search.frames += sum(spent)
     if not results:
         return None
     score, j, end, stages = max(results)

@@ -50,7 +50,6 @@ def sweep(search, nodes, deadline, rounds=10):
             return stages
 
         outcomes = list(search.pool.map(run, range(len(group))))
-        search.frames += sum(m.frames for p in group for m in p)
         search.round += 1
         options = [(v[-1][-1].health, j) for j, v in enumerate(outcomes) if v]
         if options:

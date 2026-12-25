@@ -59,14 +59,13 @@ def test_follow_through_measures_progress_after_the_interaction(tmp_path, monkey
         folder=tmp_path,
         rng=random.Random(5),
         round=0,
-        frames=0,
         expand=lambda *args: start,
         trial=trial,
     )
     monkeypatch.setattr("hercules.agent.recover.extend", lambda h, s: s)
     monkeypatch.setattr("hercules.agent.recover.snapshot", lambda g, end, h: (g, end))
     assert follow_through(search, start) == ("b", passed)
-    assert search.round == 1 and search.frames > 0
+    assert search.round == 1
     search.trial = lambda job: [(w, job[-1][-1], w)]
     assert follow_through(search, start) is None
     w.entities = []

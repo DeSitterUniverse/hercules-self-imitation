@@ -36,7 +36,6 @@ def earlier_branches(search, node, goal):
     for i in range(first + 1, max(indices) + 1):
         move = Move(*history[i]["move"])
         g.step(move.inputs())
-        search.frames += move.frames
         if i in indices:
             w = measure(g)
             if any(history[i][k] != v for k, v in w.summary().items()):
@@ -55,7 +54,6 @@ def corridor(search, source, direction, explored, xmin):
     for i in range(70):
         base = found[-1]
         state, _ = g.step(m.inputs())
-        search.frames += m.frames
         w = measure(g)
         if not state.health or w.lives < base.world.lives or not w.hero or w.x < xmin:
             break
@@ -189,7 +187,6 @@ def map_exits(search, node, span=3800):
             results = list(
                 search.pool.map(search.trial, [(j, o, p) for j, (o, p) in enumerate(batch)])
             )
-            search.frames += 126 * len(batch)
             search.round += 1
             for j, stages in enumerate(results):
                 if not stages:
@@ -223,7 +220,6 @@ def bypass(search, starts, edge):
             batch = plans[i : i + n]
             results = list(search.pool.map(search.trial, [(j, o, p) for j, p in enumerate(batch)]))
             search.round += 1
-            search.frames += sum(m.frames for p in batch for m in p)
             for j, stages in enumerate(results):
                 if not stages:
                     continue
@@ -262,7 +258,6 @@ def intercept(search, passage):
             results = list(
                 search.pool.map(search.trial, [(j, root, p) for j, p in enumerate(batch)])
             )
-            search.frames += sum(m.frames for p in batch for m in p)
             search.round += 1
             for j, stages in enumerate(results):
                 if not stages:
