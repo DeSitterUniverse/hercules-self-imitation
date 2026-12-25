@@ -1,0 +1,128 @@
+{
+  "protocol": "stage-recovery-v1",
+  "forward_only": true,
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "seed": 115,
+  "decision_limit": 750,
+  "frame_limit": 50000,
+  "model": "adapt.pt",
+  "sha256": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+  "summary": {
+    "clean": {
+      "trials": 1,
+      "clears": 1
+    },
+    "faults": {
+      "trials": 3,
+      "clears": 2
+    },
+    "changed": {
+      "trials": 3,
+      "clears": 2
+    },
+    "by_kind": {
+      "delay": {
+        "trials": 1,
+        "clears": 1
+      },
+      "release": {
+        "trials": 1,
+        "clears": 1
+      },
+      "wrong": {
+        "trials": 1,
+        "clears": 0
+      }
+    }
+  },
+  "trials": [
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 256,
+      "frames": 15654,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "1b64a48c1b00d1c288c88956636c276914808fa44b1b11c25d3d65855ae24cfc",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "clear",
+      "decisions": 394,
+      "frames": 20370,
+      "final_frame": 42165,
+      "lives": 4,
+      "hp": 56,
+      "trace": "8eff8ac66bd411247ab8a8cd7fcd0b400b5e64b3ac6692776661042c3dd1507b",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "capture": "7210465e692c5b1b7f96040c3cf1894ee140ed65100a3497212be040ffbc9bf4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "clear",
+      "decisions": 495,
+      "frames": 24706,
+      "final_frame": 46501,
+      "lives": 4,
+      "hp": 110,
+      "trace": "9be6f579800043f36e6deed593f902fda55f310dfa63718478c27fa39931588d",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "capture": "bfe8737357ec19e41f0a99814e36de9bfa5f01f2bb3835de1f15fadeb978b8bf"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 259,
+      "frames": 9134,
+      "final_frame": 30929,
+      "lives": 3,
+      "hp": 0,
+      "trace": "1ca9ab1dc82df6a87e08433a4d02a469a732a06ca994aab578cd07c9a8ad3d84",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "capture": "bd82440592b6bcd282cc6c244c86cf4ef2fc5e77f6b39264e573a7d896228cc9"
+    }
+  ]
+}

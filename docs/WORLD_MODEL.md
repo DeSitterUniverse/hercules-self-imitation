@@ -11,6 +11,8 @@
 
 Each of the 76 trials ended in a visible clear or a death. Together they covered 8,779 actions and 483,260 emulated frames after handoff. These handoffs use a different test from the [87 single-input disturbances](STAGE_RECOVERY.md).
 
+The [DirectML comparison](DIRECTML.md) repeats the original 19 starts with Campaign, Adapt and this planner (V1), then adds 24 more starts. It also measures the cost of inference on each device.
+
 **The familiar campaign still works.** In a separate [uninterrupted run from BIOS](../results/world/forward.json) the planner cleared all ten stages, reached the credits and displayed **THE END** at frame 224,363 with nine lives. The audit verified the ten headings and both ending cards. All 3,244 actions and observations matched the training campaign, as in the earlier [Adapt](../results/stages/adapt-forward.json) and [History](../results/robustness/history-forward.json) audits. This checks that the original behavior was preserved.
 
 **Keep Adapt as the baseline.** The planner took about 5.1 times as long per decision for the same clear count. The [timing measurement](../results/world/latency.json) used one PyTorch CPU thread on an i7-12700K. After 32 warm-up views, a fresh controller processed all 3,244 in-memory clean observations in order. The table reports the median of three full passes divided by 3,244, excluding model loading and emulator steps. Every action matched the reference. The campaign ran concurrently, so the timings are approximate.

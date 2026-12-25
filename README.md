@@ -33,6 +33,8 @@ In the [stage completion study](docs/STAGE_RECOVERY.md), the [History GRU](check
 
 **Can planning help on unfamiliar paths?** A [4.02M-parameter world model](checkpoints/latent.pt) took over from other controllers at [19 positions on three alternate paths](docs/WORLD_MODEL.md). It cleared **8 of 19**, tying Adapt. History GRU cleared 5 and the same world model with search disabled cleared 7. Planning gained [one stage-one clear](docs/media/world/latent-release-096.png) over Adapt and lost [another](docs/media/world/adapt-left-096.png). All four failed on the alternate stage-nine path.
 
+The [expanded comparison](docs/DIRECTML.md) adds 12 starts on three more paths and 12 interruptions partway through a button press. Across all 43 starts, Campaign cleared **20**, Adapt **22** and the first world model (V1) **23**. Each model made the same moves on CPU and GPU. These positions come from just two stages, and each model lost at least one case another solved.
+
 The earlier [eight-decision test](docs/ROBUSTNESS.md) asked whether the screen and game state soon matched the clean route. Adding visual memory to the CNN improved that score from **13 to 16 out of 52** errors that immediately changed the screen. All three gains followed an input that replaced the held buttons with a horizontal direction.
 
 ![Stage one, synchronized from power-on. After the same six-frame error, the CNN matches none of the next eight reference decisions and the recurrent model matches seven.](docs/media/recovery.gif)
@@ -84,6 +86,14 @@ The player starts [campaign.pt](checkpoints/campaign.pt) from power-on. The host
 For example, `uv run --frozen python -m hercules play --folder runs/demo` saves player captures in `runs/demo/trial-000/screenshots/`. The evaluator keeps the original game images separately for [verification](#verify-a-model).
 
 To watch the adapted recurrent policy, run `uv run --frozen python -m hercules play --model checkpoints/adapt.pt`. Its clean game follows the original campaign. The [recovery commands](docs/STAGE_RECOVERY.md#reproduce) introduce mistakes.
+
+Campaign on CPU remains the default. To run V1 with [DirectML planning](docs/DIRECTML.md) on Windows x64, use
+
+```powershell
+uv run --frozen --extra gpu python -m hercules play --model checkpoints/latent.pt --gpu
+```
+
+Omit `--model checkpoints/latent.pt` to run Campaign on the GPU. Use `--model checkpoints/adapt.pt` for Adapt. The GPU extra is optional for all three models.
 
 [branches.pt](checkpoints/branches.pt) learned from two successful explorations. The seed is only consulted when the network gives multiple actions sufficiently similar scores. To try its two learned continuations, use the same command with seeds 0 and 1.
 

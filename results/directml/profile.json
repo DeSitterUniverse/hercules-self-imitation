@@ -1,0 +1,795 @@
+{
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "torch": "2.13.0+cpu",
+  "threads": 1,
+  "warmup": 32,
+  "decisions": 512,
+  "results": [
+    {
+      "model": "campaign.pt",
+      "sha256": "ff257c9fe771f1e5d56de6cf232471e038973c03f94a91a0c84eff6d2e0303ce",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "nodes": {
+        "DmlExecutionProvider": 387
+      },
+      "handoffs": [
+        {
+          "bank": "3b8aae6f732cd5fce93324349092b9205f7ffdc241bedd3ac3238a04e1deee63",
+          "points": [
+            {
+              "name": "release-016",
+              "cpu": 66,
+              "gpu": 66
+            },
+            {
+              "name": "release-048",
+              "cpu": 71,
+              "gpu": 71
+            },
+            {
+              "name": "release-096",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "release-160",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "release-224",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "release-288",
+              "cpu": 0,
+              "gpu": 0
+            },
+            {
+              "name": "left-016",
+              "cpu": 65,
+              "gpu": 65
+            },
+            {
+              "name": "left-048",
+              "cpu": 51,
+              "gpu": 51
+            },
+            {
+              "name": "left-096",
+              "cpu": 71,
+              "gpu": 71
+            },
+            {
+              "name": "left-160",
+              "cpu": 19,
+              "gpu": 19
+            },
+            {
+              "name": "left-224",
+              "cpu": 77,
+              "gpu": 77
+            },
+            {
+              "name": "left-288",
+              "cpu": 86,
+              "gpu": 86
+            },
+            {
+              "name": "alternate-000",
+              "cpu": 406,
+              "gpu": 406
+            },
+            {
+              "name": "alternate-016",
+              "cpu": 300,
+              "gpu": 300
+            },
+            {
+              "name": "alternate-033",
+              "cpu": 89,
+              "gpu": 89
+            },
+            {
+              "name": "alternate-064",
+              "cpu": 23,
+              "gpu": 23
+            },
+            {
+              "name": "alternate-112",
+              "cpu": 416,
+              "gpu": 416
+            },
+            {
+              "name": "alternate-160",
+              "cpu": 432,
+              "gpu": 432
+            },
+            {
+              "name": "alternate-208",
+              "cpu": 401,
+              "gpu": 401
+            }
+          ]
+        },
+        {
+          "bank": "ac0747fbadc2262b70648ac8588d39c52610c020e68eb4d9f3341568c62bd75e",
+          "points": [
+            {
+              "name": "short-delay-008",
+              "cpu": 78,
+              "gpu": 78
+            },
+            {
+              "name": "short-delay-024",
+              "cpu": 57,
+              "gpu": 57
+            },
+            {
+              "name": "short-delay-048",
+              "cpu": 84,
+              "gpu": 84
+            },
+            {
+              "name": "short-delay-064",
+              "cpu": 89,
+              "gpu": 89
+            },
+            {
+              "name": "long-delay-008",
+              "cpu": 53,
+              "gpu": 53
+            },
+            {
+              "name": "long-delay-024",
+              "cpu": 77,
+              "gpu": 77
+            },
+            {
+              "name": "long-delay-048",
+              "cpu": 21,
+              "gpu": 21
+            },
+            {
+              "name": "long-delay-064",
+              "cpu": 83,
+              "gpu": 83
+            },
+            {
+              "name": "late-turn-008",
+              "cpu": 167,
+              "gpu": 167
+            },
+            {
+              "name": "late-turn-012",
+              "cpu": 415,
+              "gpu": 415
+            },
+            {
+              "name": "late-turn-020",
+              "cpu": 32,
+              "gpu": 32
+            },
+            {
+              "name": "late-turn-056",
+              "cpu": 416,
+              "gpu": 416
+            }
+          ]
+        },
+        {
+          "bank": "ab9549cc12f5fc3fa6b28258a637cb7bba069cdc08f80cdae087290fe8e06467",
+          "points": [
+            {
+              "name": "mid-release-032",
+              "cpu": 8,
+              "gpu": 8
+            },
+            {
+              "name": "mid-release-080",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "mid-release-144",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-release-192",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-left-032",
+              "cpu": 63,
+              "gpu": 63
+            },
+            {
+              "name": "mid-left-080",
+              "cpu": 78,
+              "gpu": 78
+            },
+            {
+              "name": "mid-left-144",
+              "cpu": 19,
+              "gpu": 19
+            },
+            {
+              "name": "mid-left-192",
+              "cpu": 69,
+              "gpu": 69
+            },
+            {
+              "name": "mid-alternate-032",
+              "cpu": 103,
+              "gpu": 103
+            },
+            {
+              "name": "mid-alternate-080",
+              "cpu": 401,
+              "gpu": 401
+            },
+            {
+              "name": "mid-alternate-144",
+              "cpu": 297,
+              "gpu": 297
+            },
+            {
+              "name": "mid-alternate-192",
+              "cpu": 409,
+              "gpu": 409
+            }
+          ]
+        }
+      ],
+      "cpu": {
+        "elapsed_ms": [
+          279.15,
+          262.27,
+          285.552
+        ],
+        "median_ms": 0.545
+      },
+      "gpu": {
+        "elapsed_ms": [
+          131.108,
+          134.366,
+          106.606
+        ],
+        "median_ms": 0.256
+      },
+      "clean_agreement": 512
+    },
+    {
+      "model": "adapt.pt",
+      "sha256": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "nodes": {
+        "DmlExecutionProvider": 1161
+      },
+      "handoffs": [
+        {
+          "bank": "3b8aae6f732cd5fce93324349092b9205f7ffdc241bedd3ac3238a04e1deee63",
+          "points": [
+            {
+              "name": "release-016",
+              "cpu": 66,
+              "gpu": 66
+            },
+            {
+              "name": "release-048",
+              "cpu": 71,
+              "gpu": 71
+            },
+            {
+              "name": "release-096",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "release-160",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "release-224",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "release-288",
+              "cpu": 0,
+              "gpu": 0
+            },
+            {
+              "name": "left-016",
+              "cpu": 65,
+              "gpu": 65
+            },
+            {
+              "name": "left-048",
+              "cpu": 23,
+              "gpu": 23
+            },
+            {
+              "name": "left-096",
+              "cpu": 71,
+              "gpu": 71
+            },
+            {
+              "name": "left-160",
+              "cpu": 19,
+              "gpu": 19
+            },
+            {
+              "name": "left-224",
+              "cpu": 77,
+              "gpu": 77
+            },
+            {
+              "name": "left-288",
+              "cpu": 86,
+              "gpu": 86
+            },
+            {
+              "name": "alternate-000",
+              "cpu": 398,
+              "gpu": 398
+            },
+            {
+              "name": "alternate-016",
+              "cpu": 100,
+              "gpu": 100
+            },
+            {
+              "name": "alternate-033",
+              "cpu": 89,
+              "gpu": 89
+            },
+            {
+              "name": "alternate-064",
+              "cpu": 158,
+              "gpu": 158
+            },
+            {
+              "name": "alternate-112",
+              "cpu": 437,
+              "gpu": 437
+            },
+            {
+              "name": "alternate-160",
+              "cpu": 409,
+              "gpu": 409
+            },
+            {
+              "name": "alternate-208",
+              "cpu": 411,
+              "gpu": 411
+            }
+          ]
+        },
+        {
+          "bank": "ac0747fbadc2262b70648ac8588d39c52610c020e68eb4d9f3341568c62bd75e",
+          "points": [
+            {
+              "name": "short-delay-008",
+              "cpu": 78,
+              "gpu": 78
+            },
+            {
+              "name": "short-delay-024",
+              "cpu": 57,
+              "gpu": 57
+            },
+            {
+              "name": "short-delay-048",
+              "cpu": 84,
+              "gpu": 84
+            },
+            {
+              "name": "short-delay-064",
+              "cpu": 89,
+              "gpu": 89
+            },
+            {
+              "name": "long-delay-008",
+              "cpu": 53,
+              "gpu": 53
+            },
+            {
+              "name": "long-delay-024",
+              "cpu": 77,
+              "gpu": 77
+            },
+            {
+              "name": "long-delay-048",
+              "cpu": 21,
+              "gpu": 21
+            },
+            {
+              "name": "long-delay-064",
+              "cpu": 83,
+              "gpu": 83
+            },
+            {
+              "name": "late-turn-008",
+              "cpu": 167,
+              "gpu": 167
+            },
+            {
+              "name": "late-turn-012",
+              "cpu": 415,
+              "gpu": 415
+            },
+            {
+              "name": "late-turn-020",
+              "cpu": 32,
+              "gpu": 32
+            },
+            {
+              "name": "late-turn-056",
+              "cpu": 416,
+              "gpu": 416
+            }
+          ]
+        },
+        {
+          "bank": "ab9549cc12f5fc3fa6b28258a637cb7bba069cdc08f80cdae087290fe8e06467",
+          "points": [
+            {
+              "name": "mid-release-032",
+              "cpu": 51,
+              "gpu": 51
+            },
+            {
+              "name": "mid-release-080",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "mid-release-144",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-release-192",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-left-032",
+              "cpu": 63,
+              "gpu": 63
+            },
+            {
+              "name": "mid-left-080",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "mid-left-144",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-left-192",
+              "cpu": 69,
+              "gpu": 69
+            },
+            {
+              "name": "mid-alternate-032",
+              "cpu": 286,
+              "gpu": 286
+            },
+            {
+              "name": "mid-alternate-080",
+              "cpu": 297,
+              "gpu": 297
+            },
+            {
+              "name": "mid-alternate-144",
+              "cpu": 108,
+              "gpu": 108
+            },
+            {
+              "name": "mid-alternate-192",
+              "cpu": 409,
+              "gpu": 409
+            }
+          ]
+        }
+      ],
+      "cpu": {
+        "elapsed_ms": [
+          459.765,
+          477.83,
+          417.554
+        ],
+        "median_ms": 0.898
+      },
+      "gpu": {
+        "elapsed_ms": [
+          214.797,
+          213.171,
+          229.48
+        ],
+        "median_ms": 0.42
+      },
+      "clean_agreement": 512
+    },
+    {
+      "model": "latent.pt",
+      "sha256": "52bd281a99b8d87d9e57164daf31feb28216c29970cf925b88851654a511af89",
+      "backend": {
+        "provider": "DmlExecutionProvider",
+        "device": "AMD Radeon RX 6700 XT",
+        "version": "1.24.4",
+        "cpu_fallback": false
+      },
+      "nodes": {
+        "DmlExecutionProvider": 1161
+      },
+      "handoffs": [
+        {
+          "bank": "3b8aae6f732cd5fce93324349092b9205f7ffdc241bedd3ac3238a04e1deee63",
+          "points": [
+            {
+              "name": "release-016",
+              "cpu": 66,
+              "gpu": 66
+            },
+            {
+              "name": "release-048",
+              "cpu": 71,
+              "gpu": 71
+            },
+            {
+              "name": "release-096",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "release-160",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "release-224",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "release-288",
+              "cpu": 0,
+              "gpu": 0
+            },
+            {
+              "name": "left-016",
+              "cpu": 65,
+              "gpu": 65
+            },
+            {
+              "name": "left-048",
+              "cpu": 23,
+              "gpu": 23
+            },
+            {
+              "name": "left-096",
+              "cpu": 71,
+              "gpu": 71
+            },
+            {
+              "name": "left-160",
+              "cpu": 19,
+              "gpu": 19
+            },
+            {
+              "name": "left-224",
+              "cpu": 77,
+              "gpu": 77
+            },
+            {
+              "name": "left-288",
+              "cpu": 86,
+              "gpu": 86
+            },
+            {
+              "name": "alternate-000",
+              "cpu": 398,
+              "gpu": 398
+            },
+            {
+              "name": "alternate-016",
+              "cpu": 100,
+              "gpu": 100
+            },
+            {
+              "name": "alternate-033",
+              "cpu": 89,
+              "gpu": 89
+            },
+            {
+              "name": "alternate-064",
+              "cpu": 158,
+              "gpu": 158
+            },
+            {
+              "name": "alternate-112",
+              "cpu": 437,
+              "gpu": 437
+            },
+            {
+              "name": "alternate-160",
+              "cpu": 409,
+              "gpu": 409
+            },
+            {
+              "name": "alternate-208",
+              "cpu": 411,
+              "gpu": 411
+            }
+          ]
+        },
+        {
+          "bank": "ac0747fbadc2262b70648ac8588d39c52610c020e68eb4d9f3341568c62bd75e",
+          "points": [
+            {
+              "name": "short-delay-008",
+              "cpu": 78,
+              "gpu": 78
+            },
+            {
+              "name": "short-delay-024",
+              "cpu": 57,
+              "gpu": 57
+            },
+            {
+              "name": "short-delay-048",
+              "cpu": 84,
+              "gpu": 84
+            },
+            {
+              "name": "short-delay-064",
+              "cpu": 89,
+              "gpu": 89
+            },
+            {
+              "name": "long-delay-008",
+              "cpu": 53,
+              "gpu": 53
+            },
+            {
+              "name": "long-delay-024",
+              "cpu": 77,
+              "gpu": 77
+            },
+            {
+              "name": "long-delay-048",
+              "cpu": 21,
+              "gpu": 21
+            },
+            {
+              "name": "long-delay-064",
+              "cpu": 83,
+              "gpu": 83
+            },
+            {
+              "name": "late-turn-008",
+              "cpu": 167,
+              "gpu": 167
+            },
+            {
+              "name": "late-turn-012",
+              "cpu": 415,
+              "gpu": 415
+            },
+            {
+              "name": "late-turn-020",
+              "cpu": 32,
+              "gpu": 32
+            },
+            {
+              "name": "late-turn-056",
+              "cpu": 416,
+              "gpu": 416
+            }
+          ]
+        },
+        {
+          "bank": "ab9549cc12f5fc3fa6b28258a637cb7bba069cdc08f80cdae087290fe8e06467",
+          "points": [
+            {
+              "name": "mid-release-032",
+              "cpu": 51,
+              "gpu": 51
+            },
+            {
+              "name": "mid-release-080",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "mid-release-144",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-release-192",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-left-032",
+              "cpu": 63,
+              "gpu": 63
+            },
+            {
+              "name": "mid-left-080",
+              "cpu": 70,
+              "gpu": 70
+            },
+            {
+              "name": "mid-left-144",
+              "cpu": 72,
+              "gpu": 72
+            },
+            {
+              "name": "mid-left-192",
+              "cpu": 69,
+              "gpu": 69
+            },
+            {
+              "name": "mid-alternate-032",
+              "cpu": 418,
+              "gpu": 418
+            },
+            {
+              "name": "mid-alternate-080",
+              "cpu": 297,
+              "gpu": 297
+            },
+            {
+              "name": "mid-alternate-144",
+              "cpu": 108,
+              "gpu": 108
+            },
+            {
+              "name": "mid-alternate-192",
+              "cpu": 409,
+              "gpu": 409
+            }
+          ]
+        }
+      ],
+      "cpu": {
+        "elapsed_ms": [
+          2615.533,
+          2553.666,
+          2387.407
+        ],
+        "median_ms": 4.988
+      },
+      "gpu": {
+        "elapsed_ms": [
+          527.292,
+          533.36,
+          574.778
+        ],
+        "median_ms": 1.042
+      },
+      "clean_agreement": 512
+    }
+  ]
+}
