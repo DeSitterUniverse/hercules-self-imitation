@@ -1,0 +1,1348 @@
+{
+  "protocol": "campaign-after-fault-v1",
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "seed": 115,
+  "models": {
+    "history.pt": "d372a0876a1a36f19f37a80bb7b7f3864df3ab893dadd6db83d70a3357ca0f6e",
+    "adapt.pt": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+    "adapt-ppo.pt": "b30ea5800ef4d2e4b841801057201b82f2c825583ae62adc58e8cc87425b3cea"
+  },
+  "decision_limit": 4096,
+  "frame_limit": 300000,
+  "trials": [
+    {
+      "model": "history.pt",
+      "step": 3115,
+      "kind": "wrong",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 20,
+        "hold": 36,
+        "lead": 0
+      },
+      "executed": [
+        [
+          1,
+          6
+        ],
+        [
+          20,
+          30
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "9052bbbb8f3e294417297d0916b9837c69ce8df9f9993fbb4fabe262be716a9e",
+      "stage_capture": "e5b0bb0117f42f5b3f5d5c90680d23ead2accf236c4104cc29d115354abdd38c",
+      "trace": "79e8e7769467fbf8a395b52e94360fda62898fd62d0049be818290d425f1b681",
+      "stop": "death",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37449
+        },
+        {
+          "level": 2,
+          "step": 672,
+          "frame": 53553
+        },
+        {
+          "level": 3,
+          "step": 1295,
+          "frame": 83872
+        },
+        {
+          "level": 5,
+          "step": 1822,
+          "frame": 118816
+        },
+        {
+          "level": 6,
+          "step": 1909,
+          "frame": 126001
+        },
+        {
+          "level": 7,
+          "step": 2246,
+          "frame": 148247
+        },
+        {
+          "level": 8,
+          "step": 2545,
+          "frame": 174511
+        },
+        {
+          "level": 9,
+          "step": 2805,
+          "frame": 193095
+        },
+        {
+          "level": 10,
+          "step": 3095,
+          "frame": 208523
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 3134,
+      "frames": 211505,
+      "last": {
+        "t": 211505,
+        "x": 1000,
+        "y": 751,
+        "z": 128,
+        "hp": 0,
+        "lives": 9,
+        "scene": 67,
+        "count": 0,
+        "anim": 446,
+        "bag": "0000ff000000000001000200"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "unconfirmed_result": null,
+        "life_drops": []
+      },
+      "won": false
+    },
+    {
+      "model": "adapt.pt",
+      "step": 3115,
+      "kind": "wrong",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 20,
+        "hold": 36,
+        "lead": 0
+      },
+      "executed": [
+        [
+          1,
+          6
+        ],
+        [
+          20,
+          30
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "d19f560ed0091cdd651531d41552313f581e797a2f27dd380f0d46f1b06ae037",
+      "stage_capture": "6ab10293f0e4965d35d4364053fe101560665b7f362e417f82aebb2020487c1e",
+      "trace": "54d72e1dc7e4433f8f3ce6d2eb1bf3fcc80b329e36385ee299a653adbfc4beb2",
+      "stop": "death",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37449
+        },
+        {
+          "level": 2,
+          "step": 672,
+          "frame": 53553
+        },
+        {
+          "level": 3,
+          "step": 1295,
+          "frame": 83872
+        },
+        {
+          "level": 5,
+          "step": 1822,
+          "frame": 118816
+        },
+        {
+          "level": 6,
+          "step": 1909,
+          "frame": 126001
+        },
+        {
+          "level": 7,
+          "step": 2246,
+          "frame": 148247
+        },
+        {
+          "level": 8,
+          "step": 2545,
+          "frame": 174511
+        },
+        {
+          "level": 9,
+          "step": 2805,
+          "frame": 193095
+        },
+        {
+          "level": 10,
+          "step": 3095,
+          "frame": 208523
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 3152,
+      "frames": 212325,
+      "last": {
+        "t": 212325,
+        "x": 157,
+        "y": 736,
+        "z": 128,
+        "hp": 0,
+        "lives": 8,
+        "scene": 67,
+        "count": 0,
+        "anim": 15,
+        "bag": "0000ff000000000001000200"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          3151
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "step": 3115,
+      "kind": "wrong",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 20,
+        "hold": 36,
+        "lead": 0
+      },
+      "executed": [
+        [
+          1,
+          6
+        ],
+        [
+          20,
+          30
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "81dfbf52bbc3beb8df9e663744d78ae655752e197a290ac2d9481197457b88c5",
+      "stage_capture": "68e4491c15125616b91516b04743a1bc88daf525a8d76e5b83c241a2a5f56616",
+      "trace": "d45fe4dbb356bec32c84924662fa0d40d481fef72082efb6c7d63fb9a213e7fa",
+      "stop": "the_end",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37449
+        },
+        {
+          "level": 2,
+          "step": 672,
+          "frame": 53553
+        },
+        {
+          "level": 3,
+          "step": 1295,
+          "frame": 83872
+        },
+        {
+          "level": 5,
+          "step": 1822,
+          "frame": 118816
+        },
+        {
+          "level": 6,
+          "step": 1909,
+          "frame": 126001
+        },
+        {
+          "level": 7,
+          "step": 2246,
+          "frame": 148247
+        },
+        {
+          "level": 8,
+          "step": 2545,
+          "frame": 174511
+        },
+        {
+          "level": 9,
+          "step": 2805,
+          "frame": 193095
+        },
+        {
+          "level": 10,
+          "step": 3095,
+          "frame": 208523
+        },
+        {
+          "level": 11,
+          "step": 3241,
+          "frame": 218843
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 3244,
+      "frames": 224363,
+      "last": {
+        "t": 224363,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 124,
+        "lives": 9,
+        "scene": 0,
+        "count": 0,
+        "anim": -1,
+        "bag": "0000ff000500080006000900"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [],
+        "credits": 3242,
+        "the_end": 3243
+      },
+      "won": true
+    },
+    {
+      "model": "history.pt",
+      "step": 448,
+      "kind": "delay",
+      "ticks": 6,
+      "intended": {
+        "key": "jump",
+        "direction": 2,
+        "hold": 72,
+        "lead": 0
+      },
+      "executed": [
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          72
+        ],
+        [
+          2,
+          6
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "e99dea4de87a71a66fc638ceb496768e3d65eb63fd98f8f646abcd2891ad45ea",
+      "stage_capture": "6ad8b2ab9610dc43166b87f4b531c9f9b16a6eb483a9b7e25e878a98704fb0c0",
+      "trace": "a4f8c5bd399ddc0875e427980453c5e33a9c372e49fb49cb939d375d67e9eb41",
+      "stop": "life_loss",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 526,
+          "frame": 37249
+        },
+        {
+          "level": 2,
+          "step": 672,
+          "frame": 53353
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 745,
+      "frames": 57121,
+      "last": {
+        "t": 57121,
+        "x": 2747,
+        "y": 672,
+        "z": 128,
+        "hp": 0,
+        "lives": 4,
+        "scene": 144,
+        "count": 3,
+        "anim": 9,
+        "bag": "0000ff000600210000000700"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          744
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt.pt",
+      "step": 448,
+      "kind": "delay",
+      "ticks": 6,
+      "intended": {
+        "key": "jump",
+        "direction": 2,
+        "hold": 72,
+        "lead": 0
+      },
+      "executed": [
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          72
+        ],
+        [
+          2,
+          6
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "27de1ecd9441aefbb80846e8e2bc1f7d3094f2194935e56a86e12cd26e7d61f1",
+      "stage_capture": "c41f0f112005ca0278eb8f9192cc33979a9f415fcaba2741a9094f9cd8b2374e",
+      "trace": "b986a2274d0ca985835dd1aacb7aeb4d15f7b1a95a64e1bfe8bae9287e1a9bd6",
+      "stop": "life_loss",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 528,
+          "frame": 37869
+        },
+        {
+          "level": 2,
+          "step": 674,
+          "frame": 53973
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 724,
+      "frames": 57937,
+      "last": {
+        "t": 57937,
+        "x": 2829,
+        "y": 677,
+        "z": 128,
+        "hp": 0,
+        "lives": 4,
+        "scene": 144,
+        "count": 3,
+        "anim": 14,
+        "bag": "0000ff000600210000000700"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          723
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "step": 448,
+      "kind": "delay",
+      "ticks": 6,
+      "intended": {
+        "key": "jump",
+        "direction": 2,
+        "hold": 72,
+        "lead": 0
+      },
+      "executed": [
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          72
+        ],
+        [
+          2,
+          6
+        ]
+      ],
+      "stage_stop": "decision_limit",
+      "stage_trace": "62faa86ef3a223c5841e861fb73cb07185f1b23d72f2c81a7cee7ed0a397784e",
+      "stage_capture": "bd06c7c2a72e71a67f3ac3ceae87b917a2d15b74b32c3e988d654476f7afed61",
+      "trace": "5f9cc1c477cd0224b665e0b6f7725beac6ec6eab6de895a835d8ddbdde3e3db8",
+      "stop": "decision_limit",
+      "clear_screens": [],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 1199,
+      "frames": 75659,
+      "last": {
+        "t": 75659,
+        "x": 28971,
+        "y": 737,
+        "z": 256,
+        "hp": 255,
+        "lives": 3,
+        "scene": 252,
+        "count": 0,
+        "anim": 460,
+        "bag": "0002ff004000a10019004800"
+      },
+      "progress": {
+        "advanced": [],
+        "unconfirmed_result": null,
+        "life_drops": []
+      },
+      "won": false
+    },
+    {
+      "model": "history.pt",
+      "step": 270,
+      "kind": "wrong",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          2,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "154e578f9ad3e2436971f3b286dbf51e63721d975e0ebaa66857bd8fba48d757",
+      "stage_capture": "e04db312ef3348e8f2b56d08d7910a440418865e6689d57ca0e7adc38ea37bfc",
+      "trace": "37d236f475e7b10c5d500fc4b70a7313127e174013eb2081f72c665d0f0c1410",
+      "stop": "death",
+      "clear_screens": [],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 501,
+      "frames": 29789,
+      "last": {
+        "t": 29789,
+        "x": 23222,
+        "y": 647,
+        "z": 128,
+        "hp": 0,
+        "lives": 3,
+        "scene": 252,
+        "count": 2,
+        "anim": 465,
+        "bag": "0002ff003f00a10014004800"
+      },
+      "progress": {
+        "advanced": [],
+        "unconfirmed_result": null,
+        "life_drops": []
+      },
+      "won": false
+    },
+    {
+      "model": "adapt.pt",
+      "step": 270,
+      "kind": "wrong",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          2,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "1ca9ab1dc82df6a87e08433a4d02a469a732a06ca994aab578cd07c9a8ad3d84",
+      "stage_capture": "bd82440592b6bcd282cc6c244c86cf4ef2fc5e77f6b39264e573a7d896228cc9",
+      "trace": "4d7ea10c3e90408ecb4f379b6eb043addc20333ef4a9dbbd5c1c92e770f904ec",
+      "stop": "death",
+      "clear_screens": [],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 530,
+      "frames": 30929,
+      "last": {
+        "t": 30929,
+        "x": 23222,
+        "y": 647,
+        "z": 128,
+        "hp": 0,
+        "lives": 3,
+        "scene": 252,
+        "count": 2,
+        "anim": 465,
+        "bag": "0002ff003f00a10013004800"
+      },
+      "progress": {
+        "advanced": [],
+        "unconfirmed_result": null,
+        "life_drops": []
+      },
+      "won": false
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "step": 270,
+      "kind": "wrong",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          2,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "e6739bbb341a3971b722ad69264b5b18c0d104c47153632b82e59ffcbfd6da04",
+      "stage_capture": "c55d5117353e96cd1eee8a5c301cc2e7c9cadfd10e2bf50ddab6aff079d9954c",
+      "trace": "a1a16ad2e068d28133defd89d572117ca5e59a863d860ce1c528ff41bcefed1d",
+      "stop": "life_loss",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 637,
+          "frame": 41529
+        },
+        {
+          "level": 2,
+          "step": 783,
+          "frame": 57633
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 944,
+      "frames": 68729,
+      "last": {
+        "t": 68729,
+        "x": 9297,
+        "y": 672,
+        "z": 512,
+        "hp": 0,
+        "lives": 4,
+        "scene": 144,
+        "count": 2,
+        "anim": 10,
+        "bag": "0000ff001100290000000800"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          943
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "history.pt",
+      "step": 270,
+      "kind": "release",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          1,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "f3a4e2b6fc02a9593e72cb097ab489d4e3a7c2dfad9c074eb9a89eab0c26e70f",
+      "stage_capture": "e6c8891d7479c2614cc65c7d3b43eb50571198dd237ce9b1c9de203c15f1b03d",
+      "trace": "18bb238c40e5fabf0f73e73d77d6e2d3bdab5f2836f27865e6c2b86aa7809dd1",
+      "stop": "death",
+      "clear_screens": [],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 345,
+      "frames": 25735,
+      "last": {
+        "t": 25735,
+        "x": 24477,
+        "y": 800,
+        "z": 128,
+        "hp": 0,
+        "lives": 2,
+        "scene": 252,
+        "count": 1,
+        "anim": 17,
+        "bag": "0002ff003e00a10013004800"
+      },
+      "progress": {
+        "advanced": [],
+        "unconfirmed_result": null,
+        "life_drops": [
+          344
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt.pt",
+      "step": 270,
+      "kind": "release",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          1,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "9be6f579800043f36e6deed593f902fda55f310dfa63718478c27fa39931588d",
+      "stage_capture": "bfe8737357ec19e41f0a99814e36de9bfa5f01f2bb3835de1f15fadeb978b8bf",
+      "trace": "4509a1b0b78a1b227392301c5900b6bf0840c734a4a847982c7b18590d55d8c5",
+      "stop": "life_loss",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 765,
+          "frame": 46501
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 854,
+      "frames": 56173,
+      "last": {
+        "t": 56173,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 241,
+        "lives": 3,
+        "scene": 211,
+        "count": 0,
+        "anim": -1,
+        "bag": "0000ff002000000002000000"
+      },
+      "progress": {
+        "advanced": [
+          1
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          853
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "step": 270,
+      "kind": "release",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          1,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "6e62f73e1a7d2c3ef4210983ea63da899a3454aa081fcdcbc83ec0893ee33122",
+      "stage_capture": "3be10d66c5ebd7048d0a61b9929fa4e96d41509eec190c760aeb3c9c35ca6c1b",
+      "trace": "3182ee1cdd9c9ed58e0e3753da17cf12370b8176216faceec371bb5569b4ecba",
+      "stop": "life_loss",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 677,
+          "frame": 43163
+        },
+        {
+          "level": 2,
+          "step": 823,
+          "frame": 59267
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 1012,
+      "frames": 65503,
+      "last": {
+        "t": 65503,
+        "x": 3269,
+        "y": 672,
+        "z": 256,
+        "hp": 0,
+        "lives": 4,
+        "scene": 144,
+        "count": 3,
+        "anim": 9,
+        "bag": "0000ff000900240000000700"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          1011
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "history.pt",
+      "step": 270,
+      "kind": "delay",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "3a920852757757795101d7140d7a7800033f8a14a92bdf80f22e086392798a30",
+      "stage_capture": "8cbe0c24e999eedcb202bac7b3fc68c67ba41a40c12b463f82b37bfa4eaf4659",
+      "trace": "020aaf84b0bd50c1a99ad8683239230747b3df6eb00bf6e3308655467cfb1764",
+      "stop": "death",
+      "clear_screens": [],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 374,
+      "frames": 26713,
+      "last": {
+        "t": 26713,
+        "x": 24477,
+        "y": 800,
+        "z": 128,
+        "hp": 0,
+        "lives": 2,
+        "scene": 252,
+        "count": 1,
+        "anim": 14,
+        "bag": "0002ff003f00a10013004800"
+      },
+      "progress": {
+        "advanced": [],
+        "unconfirmed_result": null,
+        "life_drops": [
+          373
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt.pt",
+      "step": 270,
+      "kind": "delay",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "stage_stop": "clear",
+      "stage_trace": "8eff8ac66bd411247ab8a8cd7fcd0b400b5e64b3ac6692776661042c3dd1507b",
+      "stage_capture": "7210465e692c5b1b7f96040c3cf1894ee140ed65100a3497212be040ffbc9bf4",
+      "trace": "36271f61f1a3f56105d34dce7bff71f28f43a00a8456f631176d5dc20ae42fb3",
+      "stop": "life_loss",
+      "clear_screens": [
+        {
+          "level": 1,
+          "step": 664,
+          "frame": 42165
+        },
+        {
+          "level": 2,
+          "step": 810,
+          "frame": 58269
+        }
+      ],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 880,
+      "frames": 63857,
+      "last": {
+        "t": 63857,
+        "x": 3811,
+        "y": 672,
+        "z": 256,
+        "hp": 0,
+        "lives": 4,
+        "scene": 144,
+        "count": 4,
+        "anim": 9,
+        "bag": "0000ff000800220000000700"
+      },
+      "progress": {
+        "advanced": [
+          1,
+          2
+        ],
+        "unconfirmed_result": null,
+        "life_drops": [
+          879
+        ]
+      },
+      "won": false
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "step": 270,
+      "kind": "delay",
+      "ticks": 6,
+      "intended": {
+        "key": "move",
+        "direction": 1,
+        "hold": 12,
+        "lead": 0
+      },
+      "executed": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "stage_stop": "death",
+      "stage_trace": "0dee29279c9074978944245c8432f2dc1a84ac31484af2a0cbeb4e20e2c839d0",
+      "stage_capture": "1c1b7b391056608235d850c8dc5b6dccc3a7a534613351ed8972478adf1206c2",
+      "trace": "f467c0ef05bcf6f2c604600d58c599aed03083b872c76f1b5a1768a2e821479d",
+      "stop": "death",
+      "clear_screens": [],
+      "memory": false,
+      "forward_only": true,
+      "events": [
+        {
+          "step": -1,
+          "t": 4500,
+          "x": 1214,
+          "y": 800,
+          "z": 128,
+          "hp": 128,
+          "lives": 3,
+          "scene": 252,
+          "count": 8,
+          "anim": 4,
+          "bag": "0000ff0000009a0000003c00",
+          "level": 1,
+          "mode": 1,
+          "outcome": 0,
+          "phase": 0,
+          "loading": 5
+        }
+      ],
+      "actions": 453,
+      "frames": 28817,
+      "last": {
+        "t": 28817,
+        "x": 24476,
+        "y": 800,
+        "z": 128,
+        "hp": 0,
+        "lives": 3,
+        "scene": 252,
+        "count": 1,
+        "anim": 81,
+        "bag": "0002ff003f00a10014004800"
+      },
+      "progress": {
+        "advanced": [],
+        "unconfirmed_result": null,
+        "life_drops": []
+      },
+      "won": false
+    }
+  ]
+}

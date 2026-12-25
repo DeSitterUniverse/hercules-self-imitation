@@ -67,11 +67,15 @@ The original campaigns grew across multiple search batches while the explorer wa
 
 One issue was how early the search judged an interaction. The [revised explorer](../hercules/agent/recover.py) tries moving back to the obstruction to see whether it can now pass. It also gives all four follow-up patterns a chance within its retry budget. Retesting the two saved positions helped seed 79 extend its path from 133 to 291 decisions. Seed 37 remained blocked. These positions informed development, so the next reliability test needs new seeds.
 
+## Following mistakes through stage completion
+
+The [stage completion study](STAGE_RECOVERY.md) extends the local comparison to the end of each stage. It starts with History, tests a GRU trained on shifted camera views and repeats PPO with a larger sample. The study separates original errors from pure direction reversals and checks selected recoveries from BIOS. It also runs fresh searches under a frame cap.
+
 ## Experiments still to run
 
 The following ideas are proposals. The measurements above come from the implementation in this repository.
 
-- **Repeat discovery under a fixed budget.** Count emulator frames spent on rejected branches, elapsed time, stages reached and uninterrupted wins for every seed. Compare visit counts with [width-based planning](https://arxiv.org/abs/2101.06177) or [uncertainty-guided search](https://arxiv.org/abs/2603.22273). Test whether adaptive allocation across short and long rollouts, as in [Agent57](https://arxiv.org/abs/2003.13350), earns its cost.
+- **Compare discovery strategies under a fixed budget.** Extend the [two new searches](STAGE_RECOVERY.md#search-from-an-empty-archive) to more seeds and larger budgets. Compare visit counts with [width-based planning](https://arxiv.org/abs/2101.06177) or [uncertainty-guided search](https://arxiv.org/abs/2603.22273). Test whether adaptive allocation across short and long rollouts, as in [Agent57](https://arxiv.org/abs/2003.13350), earns its cost.
 - **Find actions that matter.** Compare neutral and active inputs from the same snapshots. Use [contingency-aware exploration](https://arxiv.org/abs/1811.01483) or [Never Give Up](https://arxiv.org/abs/2002.06038) as baselines. Test [learned action sequences](https://arxiv.org/abs/1910.02876) only when several independent branches support them.
 - **Teach different responses.** Start practice near failures and move earlier as the agent improves, following the idea of a [backward curriculum](https://arxiv.org/abs/1812.03381). Search from states the policy actually visits, following [DAgger](https://arxiv.org/abs/1011.0686). Track whether any new response reaches a later clear. [Hindsight experience replay](https://arxiv.org/abs/1707.01495) suggests a way to retain progress toward shorter goals.
 - **Score progress as well as agreement.** Compare equal numbers of changes with and without the memory filter. Hold out routes, repeat disturbances from power-on and measure later stage clears alongside exact recovery. The [Arcade Learning Environment evaluation study](https://arxiv.org/abs/1709.06009) discusses why testing only a fixed start can be misleading.

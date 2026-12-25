@@ -6,7 +6,7 @@ A 1.57 MB neural network plays all ten stages of *Disney’s Hercules* on PlaySt
 
 *Ten clips from one uninterrupted game. The player was set to 16× during capture. The GIF shows gameplay at 2× so you can follow the orange button presses and the three grayscale views behind each move.* [View a still](docs/media/player.png) · [See every stage clear](docs/RESULTS.md#full-campaign-in-the-player)
 
-[Run the player](#watch-the-model) · [Training](docs/TRAINING.md) · [Research](docs/RESEARCH.md) · [Campaign results](docs/RESULTS.md) · [Recovery experiments](docs/ROBUSTNESS.md)
+[Run the player](#watch-the-model) · [Training](docs/TRAINING.md) · [Research](docs/RESEARCH.md) · [Campaign results](docs/RESULTS.md) · [Stage recovery](docs/STAGE_RECOVERY.md)
 
 ## Eight games, two learned paths
 
@@ -27,13 +27,17 @@ The emulator is deterministic. Every observation and action in these eight games
 
 ## What happens after a wrong input?
 
-Adding a short visual memory improved recovery from **13 to 16 out of 52** controller errors that immediately changed the screen. All three extra recoveries followed a wrong-direction input. Training on recovery examples and fine-tuning with PPO produced the same 16 recoveries.
+In the [stage completion study](docs/STAGE_RECOVERY.md), the [History GRU](checkpoints/history.pt) cleared **55 of 87** disturbed stages. After training on shifted camera views and recovery examples, [Adapt](checkpoints/adapt.pt) cleared **57 of 87**. Both extra clears came at one stage-one position. We repeated them from power-on after a [six-frame delay](docs/media/recovery/adapt-delay.png) and an [early release](docs/media/recovery/adapt-release.png). History and Adapt tied on 25 new direction reversals and both failed on the alternate stage-nine route.
+
+[Adapt + PPO](checkpoints/adapt-ppo.pt) also cleared 57 of 87, including a stage-ten mistake that killed both other models. In the [full-game follow-up](docs/STAGE_RECOVERY.md#playing-on-after-the-disturbed-stage), it recovered and reached the ending with nine lives. It also lost a stage-one case that History and Adapt cleared.
+
+The earlier [eight-decision test](docs/ROBUSTNESS.md) asked whether the screen and game state soon matched the clean route. Adding visual memory to the CNN improved that score from **13 to 16 out of 52** errors that immediately changed the screen. All three gains followed an input that replaced the held buttons with a horizontal direction.
 
 ![Stage one, synchronized from power-on. After the same six-frame error, the CNN matches none of the next eight reference decisions and the recurrent model matches seven.](docs/media/recovery.gif)
 
 *One of the three improvements, shown at 2× speed. Each mark compares the screen and game state after a decision with the clean run. Moves can last different numbers of frames.*
 
-All three recurrent models also finished the clean game. When asked to take over on the other stage-nine route, [only the model trained on both paths cleared it](docs/ROBUSTNESS.md#could-the-models-take-over-on-the-other-route). The [full report](docs/ROBUSTNESS.md) covers all 348 fault trials, longer tests from power-on and two attempts to learn from empty archives.
+The [earlier report](docs/ROBUSTNESS.md) covers 348 short trials, longer tests from power-on and two attempts to learn from empty archives.
 
 **Can perfect training accuracy predict a win?** Two new CNNs learned [different variations on the campaign](docs/ROBUSTNESS.md#alternative-demonstrations) with zero training errors. One cleared three stages. The other finished all ten.
 
@@ -76,6 +80,8 @@ The player starts [campaign.pt](checkpoints/campaign.pt) from power-on. The host
 | Q | Quit |
 
 For example, `uv run --frozen python -m hercules play --folder runs/demo` saves player captures in `runs/demo/trial-000/screenshots/`. The evaluator keeps the original game images separately for [verification](#verify-a-model).
+
+To watch the adapted recurrent policy, run `uv run --frozen python -m hercules play --model checkpoints/adapt.pt`. Its clean game follows the original campaign. The [recovery commands](docs/STAGE_RECOVERY.md#reproduce) introduce mistakes.
 
 [branches.pt](checkpoints/branches.pt) learned from two successful explorations. The seed is only consulted when the network gives multiple actions sufficiently similar scores. To try its two learned continuations, use the same command with seeds 0 and 1.
 
