@@ -9,6 +9,7 @@ def main(argv=None):
     subs = parser.add_subparsers(dest="action", required=True)
     p = subs.add_parser("play", help="Start the trained model on a fresh console")
     p.add_argument("--model", default="checkpoints/campaign.pt")
+    p.add_argument("--gpu", action="store_true", help="Run visual inference on DirectML")
     p.add_argument("--sample-seed", type=int, help="Sample among learned alternatives")
     p.add_argument("--headless", action="store_true")
     p.add_argument("--speed", type=float, default=1)
@@ -51,6 +52,7 @@ def main(argv=None):
         p.add_argument("model")
         p.add_argument("folder")
         p.add_argument("--decisions", type=int, help="Upper bound, defaults to the model horizon")
+        p.add_argument("--gpu", action="store_true", help="Run visual inference on DirectML")
         p.add_argument(
             "--sample-seed",
             type=int,
@@ -125,6 +127,7 @@ def main(argv=None):
                 speed=getattr(args, "speed", None),
                 workers=getattr(args, "workers", 1),
                 sample_seed=args.sample_seed,
+                gpu=args.gpu,
             )
         except KeyboardInterrupt:
             if getattr(args, "speed", None) is None:

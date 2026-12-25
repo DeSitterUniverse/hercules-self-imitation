@@ -102,6 +102,8 @@ def audit(model, folder, datasets):
         report = json.loads((root / "report.json").read_text())
         if report["checkpoint"] != fingerprint or report["trial"] != i:
             raise ValueError("Trial does not belong to this evaluation")
+        if report.get("backend") != summary.get("backend"):
+            raise ValueError("Inference backend differs from the evaluation summary")
         rows = json.loads((root / "trace.json").read_text())
         actions = check_trace(report, rows, root)
         screens = clear_screens(rows, root)
@@ -146,6 +148,8 @@ def audit(model, folder, datasets):
         retrieval_memory=False,
         trials=trials,
     )
+    if "backend" in summary:
+        data["backend"] = summary["backend"]
     (folder / "audit.json").write_text(json.dumps(data, indent=2) + "\n")
     print(f"Checked {len(trials)} uninterrupted games, {wins} wins, {distinct} distinct traces")
     print(folder / "audit.json")

@@ -75,8 +75,8 @@ def outcome(previous, current, level, image, survived):
     return None
 
 
-def prime(ref, case, checkpoint):
-    policy = Controller(checkpoint)
+def prime(ref, case, checkpoint, *, gpu=False):
+    policy = Controller(checkpoint, gpu=gpu)
     # Eight preceding images plus the image at the decision being changed.
     # Subsequent decisions use only what this emulator actually renders.
     for image in ref.images[max(0, case.step - HISTORY - 2) : case.step + 1]:
@@ -151,22 +151,23 @@ def capture_trial(game, folder, model, row, moves):
     return result
 
 
-def play(game, ref, case, folders):
+def play(game, ref, case, folders, *, gpu=False):
     results = {}
     while len(results) < len(folders):
         # On disagreement, the other policies restart at the same *initial*
         # snapshot with fresh visual history. No policy ever resumes mid-trial.
-        policies = {m: prime(ref, case, m) for m in folders if m not in results}
+        policies = {m: prime(ref, case, m, gpu=gpu) for m in folders if m not in results}
         _, episode = initial(game, ref, case)
         row, moves = continuation(game, ref, episode, policies)
-        for model in policies:
-            results[model] = capture_trial(game, folders[model], model, row, moves)
+        for model, policy in policies.items():
+            trial = dict(row, backend=policy.backend) if gpu else row
+            results[model] = capture_trial(game, folders[model], model, trial, moves)
     return results
 
 
-def from_boot(paths, ref, case, model, folder):
+def from_boot(paths, ref, case, model, folder, *, gpu=False):
     """Independently reproduce a selected site without any state transfer."""
-    policy = Controller(model)
+    policy = Controller(model, gpu=gpu)
     with Game(paths, forward_only=True) as game:
         new_game(game)
         for i in range(case.step + 1):
@@ -180,6 +181,8 @@ def from_boot(paths, ref, case, model, folder):
                 game.step(move.inputs())
         _, episode = inject(game, ref, case, measure(game), move.inputs())
         row, moves = continuation(game, ref, episode, {model: policy})
+        if gpu:
+            row["backend"] = policy.backend
         return capture_trial(game, folder, model, row, moves)
 
 
@@ -200,7 +203,9 @@ def summarize(rows):
     )
 
 
-def stages(ref, models, output, workers, *, reverse=False, nearby_step=None, boot_step=None):
+def stages(
+    ref, models, output, workers, *, reverse=False, nearby_step=None, boot_step=None, gpu=False
+):
     models, output = list(map(Path, models)), Path(output)
     if not models or len({m.stem.casefold() for m in models}) != len(models):
         raise ValueError("Use distinct model names")
@@ -223,14 +228,14 @@ def stages(ref, models, output, workers, *, reverse=False, nearby_step=None, boo
         folder.mkdir(parents=True, exist_ok=False)
     if boot_step is None:
         with Workers(workers) as pool:
-            results = pool.run(lambda game, case: play(game, ref, case, folders), jobs)
+            results = pool.run(lambda game, case: play(game, ref, case, folders, gpu=gpu), jobs)
     else:
         paths = Paths.local()
         check_files(paths)
         with ThreadPoolExecutor(workers) as pool:
             tasks = [
                 {
-                    m: pool.submit(from_boot, paths, ref, c, m, folder)
+                    m: pool.submit(from_boot, paths, ref, c, m, folder, gpu=gpu)
                     for m, folder in folders.items()
                 }
                 for c in jobs

@@ -11,6 +11,12 @@ dependencies = [
   "torch>=2.8,<3",
 ]
 
+[project.optional-dependencies]
+gpu = [
+  "onnx>=1.18,<2",
+  "onnxruntime-directml==1.24.4; sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
 [dependency-groups]
 dev = ["pytest>=8.4,<9", "ruff>=0.12,<1"]
 

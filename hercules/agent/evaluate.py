@@ -65,7 +65,16 @@ def progress(events):
 
 
 def evaluate(
-    checkpoint, folder, decisions, runs=1, *, memory=False, speed=None, workers=1, sample_seed=None
+    checkpoint,
+    folder,
+    decisions,
+    runs=1,
+    *,
+    memory=False,
+    speed=None,
+    workers=1,
+    sample_seed=None,
+    gpu=False,
 ):
     if min(decisions, runs, workers) < 1 or speed is not None and workers != 1:
         raise ValueError("Use a positive run length and only one display worker")
@@ -80,7 +89,7 @@ def evaluate(
         if file_hash(checkpoint) != fingerprint:
             raise ValueError("Policy changed during evaluation")
         seed = None if sample_seed is None else sample_seed + trial
-        controller = Controller(checkpoint, neural_only=not memory, sample_seed=seed)
+        controller = Controller(checkpoint, neural_only=not memory, sample_seed=seed, gpu=gpu)
         root = folder / f"trial-{trial:03}"
         root.mkdir(exist_ok=True)
         viewer = None
@@ -148,6 +157,8 @@ def evaluate(
                 memory=memory,
                 frames=game.frame,
             )
+            if controller.backend:
+                report["backend"] = controller.backend
             (root / "trace.json").write_text(json.dumps(rows))
             (root / "report.json").write_text(json.dumps(report, indent=2))
             print("evaluated", trial, len(rows), report["last"], report["trace"], flush=True)
@@ -170,6 +181,8 @@ def evaluate(
         sample_seed=sample_seed,
         progress=[r["progress"] for r in reports],
     )
+    if "backend" in reports[0]:
+        summary["backend"] = reports[0]["backend"]
     (folder / "summary.json").write_text(json.dumps(summary, indent=2))
     print("evaluation", summary, flush=True)
     return reports

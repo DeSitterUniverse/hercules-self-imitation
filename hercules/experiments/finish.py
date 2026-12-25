@@ -72,11 +72,11 @@ def verify_replay(report, rows, root, case, stop):
     return screens
 
 
-def attempt(paths, ref, model, case, folder):
+def attempt(paths, ref, model, case, folder, *, gpu=False):
     site, kind = case["step"], case["kind"]
     root = folder / model.stem / f"{site:04}-{kind}"
     root.mkdir(parents=True)
-    policy = Controller(model)
+    policy = Controller(model, gpu=gpu)
     digest, stage_digest = hashlib.sha256(), hashlib.sha256()
     terminal = site + case["decisions"]
     rows = []
@@ -168,12 +168,14 @@ def attempt(paths, ref, model, case, folder):
         clear_screens=screens,
         **report,
     )
+    if gpu:
+        result["backend"] = policy.backend
     (root / "result.json").write_text(json.dumps(result, indent=2))
     print(model.name, root.name, stop, len(screens), w.frame, flush=True)
     return result
 
 
-def finish(ref, models, reports, output, workers):
+def finish(ref, models, reports, output, workers, *, gpu=False):
     paths = Paths.local()
     check_files(paths)
     if len(models) < 2 or len({m.stem.casefold() for m in models}) != len(models):
@@ -194,7 +196,7 @@ def finish(ref, models, reports, output, workers):
     jobs = [pair for group in differences(sources) for pair in zip(models, group, strict=True)]
     output.mkdir(parents=True, exist_ok=False)
     with ThreadPoolExecutor(workers) as pool:
-        trials = list(pool.map(lambda job: attempt(paths, ref, *job, output), jobs))
+        trials = list(pool.map(lambda job: attempt(paths, ref, *job, output, gpu=gpu), jobs))
     if any(file_hash(m) != hashes[m.name] for m in models):
         raise ValueError("Model changed while playing")
     data = dict(

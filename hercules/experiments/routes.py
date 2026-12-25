@@ -5,7 +5,7 @@ import json
 import zlib
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -15,7 +15,6 @@ from ..agent.dataset import file_hash
 from ..agent.policy import Controller, frame
 from ..agent.temporal import HISTORY
 from ..agent.world import measure, new_game, picture
-from ..agent.world_model import WIDTH
 from ..sim import Game, Paths
 from ..verify import check_files
 from .disturb import disturb
@@ -33,6 +32,8 @@ class Route:
     fault: str | None
     offsets: tuple[int, ...]
     clear_frame: int
+    ticks: int = 6
+    interrupted: bool = False
 
 
 # The two stage-one paths were found by a different policy in the previous
@@ -43,6 +44,27 @@ ROUTES = (
     Route("left", 1, "adapt-ppo.pt", 270, "wrong", LATE, 41529),
     Route("alternate", 9, "branches.pt", 2862, None, (0, 16, 33, 64, 112, 160, 208), 210382),
 )
+
+# Selected solely from donor completions, before fitting or evaluating V2.
+# These errors come from different held-out sites than the original suite.
+FRESH = (
+    Route("short-delay", 1, "adapt-ppo.pt", 448, "delay", (8, 24, 48, 64), 37691, 4),
+    Route("long-delay", 1, "adapt-ppo.pt", 448, "delay", (8, 24, 48, 64), 37221, 8),
+    Route("late-turn", 9, "adapt-ppo.pt", 3031, "wrong", (8, 12, 20, 56), 208523, 12),
+)
+
+INTERRUPTED = tuple(
+    replace(r, name="mid-" + r.name, offsets=(32, 80, 144, 192), interrupted=True) for r in ROUTES
+)
+SUITES = {"unfamiliar-paths-v1": ROUTES, "fresh-paths-v2": FRESH, "mid-press-v2": INTERRUPTED}
+
+
+def split_press(action):
+    (mask, duration), *tail = action
+    if duration < 2:
+        raise ValueError("Cannot interrupt a single tick")
+    ticks = min(12, duration // 2)
+    return ((mask, ticks),), ((mask, duration - ticks), *tail)
 
 
 def digest(image):
@@ -72,7 +94,7 @@ def record(game, ref, route, known, output):
             move = donor.choose(im)
         if move != ref.controller.actions[ref.labels[route.split]]:
             raise ValueError("Donor disagrees with the opening")
-        action = disturb(move.inputs(), route.fault, 6)
+        action = disturb(move.inputs(), route.fault, route.ticks)
     else:
         step, move = first_split(ref, donor)
         if step != route.split:
@@ -88,7 +110,21 @@ def record(game, ref, route, known, output):
     points = []
     trace = hashlib.sha256()
     for offset in range(DECISIONS):
-        status, _ = game.step(action)
+        sampled = offset in route.offsets
+        partial = route.interrupted and sampled
+        if partial:
+            prefix, tail = split_press(action)
+            status, _ = game.step(prefix)
+            point = measure(game)
+            if outcome(w, point, level, game.last_image, bool(status.health)):
+                raise ValueError("Donor finished before the interruption")
+            # Only the recipient sees the intermediate observation. Resume the
+            # donor's original hold to prove that this path can still finish.
+            views = [*recent, picture(game)][-(HISTORY + 3) :]
+            game.save(1)
+            status, _ = game.step(tail)
+        else:
+            status, _ = game.step(action)
         before, w = w, measure(game)
         image = picture(game)
         recent.append(image)
@@ -112,41 +148,53 @@ def record(game, ref, route, known, output):
                 capture=capture,
                 points=points,
             )
-        if offset in route.offsets:
-            game.save(1)
+        if sampled:
+            if not partial:
+                point, views = w, recent
+                game.save(1)
             name = f"{route.name}-{offset:03}"
             path = output / f"{name}.npz"
             np.savez(
                 path,
                 state=np.frombuffer(zlib.compress(game.export(1), 1), dtype=np.uint8),
-                images=np.stack(recent),
+                images=np.stack(views),
             )
             points.append(
                 dict(
                     name=name,
                     offset=offset,
-                    start={**w.summary(), **w.engine()},
-                    novel_views=sum(digest(im) not in known for im in recent),
+                    start={**point.summary(), **point.engine()},
+                    novel_views=sum(digest(im) not in known for im in views),
                     sha256=file_hash(path),
                 )
             )
+            if partial:
+                points[-1]["elapsed"] = prefix[0][1]
         action = donor.choose(image).inputs()
     raise ValueError("Donor failed to finish")
 
 
-def reserve_routes(ref, output, workers):
+def reserve_routes(ref, output, workers, *, fresh=False, interrupted=False):
     if ref.meta["seed"] != 115:
         raise ValueError("The published donors require reference seed 115")
     known = {digest(im) for im in ref.images}
     output.mkdir(parents=True, exist_ok=False)
-    with Workers(min(workers, len(ROUTES))) as pool:
-        records = pool.run(lambda g, r: record(g, ref, r, known, output), ROUTES)
+    protocol = "fresh-paths-v2" if fresh else "unfamiliar-paths-v1"
+    if interrupted:
+        protocol = "mid-press-v2"
+    routes = SUITES[protocol]
+    with Workers(min(workers, len(routes))) as pool:
+        records = pool.run(lambda g, r: record(g, ref, r, known, output), routes)
+    if fresh:
+        for r, spec in zip(records, routes, strict=True):
+            r.update(fault=spec.fault, ticks=spec.ticks)
     manifest = dict(
-        protocol="unfamiliar-paths-v1",
+        protocol=protocol,
         reference=ref.meta["trace"],
         seed=ref.meta["seed"],
         routes=records,
     )
+    check_bank(manifest, ref)
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
@@ -169,13 +217,17 @@ def from_boot(game, ref, route, offset):
             elif action == clean:
                 raise ValueError("Missing alternate route")
             if step == route.split and route.fault:
-                action = disturb(action, route.fault, 6)
+                action = disturb(action, route.fault, route.ticks)
+        if step == route.split + offset and route.interrupted:
+            action, _ = split_press(action)
         game.step(action)
     recent.append(picture(game))
     return np.stack(recent)
 
 
-def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=None, swap_at=None):
+def assess(
+    game, bank, model, point, folder, stage, lookahead, *, live_views=None, swap_at=None, gpu=False
+):
     path = bank / (point["name"] + ".npz")
     if file_hash(path) != point["sha256"]:
         raise ValueError("Route artifact changed")
@@ -190,7 +242,7 @@ def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=Non
     w = measure(game)
     if {**w.summary(), **w.engine()} != point["start"]:
         raise ValueError("Route state drift")
-    policy = Controller(model, lookahead=lookahead)
+    policy = Controller(model, lookahead=lookahead, gpu=gpu)
     if swap_at is not None and (policy.planner is None or live_views is None):
         raise ValueError("A one-move intervention requires a planning model and a power-on test")
     # Feed just the same nine views to all policies. No donor commands,
@@ -248,6 +300,8 @@ def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=Non
     if policy.planner is not None:
         row["overrides"] = policy.overrides
         row["lookahead"] = lookahead
+    if getattr(policy, "backend", None):
+        row["backend"] = policy.backend
     if swap_at is not None:
         if intervention is None:
             raise ValueError("Run ended before the requested decision")
@@ -259,12 +313,13 @@ def assess(game, bank, model, point, folder, stage, lookahead, *, live_views=Non
 
 def check_bank(data, ref):
     if (
-        data["protocol"] != "unfamiliar-paths-v1"
+        data["protocol"] not in SUITES
         or data["reference"] != ref.meta["trace"]
         or data["seed"] != ref.meta["seed"]
     ):
         raise ValueError("Wrong route bank")
-    for r, route in zip(data["routes"], ROUTES, strict=True):
+    routes = SUITES[data["protocol"]]
+    for r, route in zip(data["routes"], routes, strict=True):
         if (
             r["route"] != route.name
             or r["stage"] != route.stage
@@ -272,6 +327,7 @@ def check_bank(data, ref):
             or r["clear_frame"] != route.clear_frame
             or r["donor"] != route.donor
             or r["sha256"] != file_hash(Path("checkpoints") / route.donor)
+            or (routes == FRESH and (r["fault"], r["ticks"]) != (route.fault, route.ticks))
         ):
             raise ValueError("Unexpected donor path")
         for p, offset in zip(r["points"], route.offsets, strict=True):
@@ -281,11 +337,13 @@ def check_bank(data, ref):
                 # The engine's level IDs skip 4.
                 or p["start"]["level"] != ref.meta["rows"][route.split - 1]["level"]
                 or not 0 < p["novel_views"] <= HISTORY + 3
+                or (routes != ROUTES and p["novel_views"] != HISTORY + 3)
+                or (route.interrupted and not 1 <= p["elapsed"] <= 12)
             ):
                 raise ValueError("Unexpected handoff")
 
 
-def candidates(ref, bank, model, output):
+def candidates(ref, bank, model, output, *, gpu=False):
     """Diagnose whether search could propose the donor's next input.
 
     Run independently of evaluation. Inferring a donor action from a window
@@ -294,6 +352,8 @@ def candidates(ref, bank, model, output):
     manifest = bank / "manifest.json"
     data = json.loads(manifest.read_text())
     check_bank(data, ref)
+    if data["protocol"] == "mid-press-v2":
+        raise ValueError("Interrupted moves have no new donor decision at handoff")
     rows = []
     for route in data["routes"]:
         for point in route["points"]:
@@ -302,7 +362,7 @@ def candidates(ref, bank, model, output):
                 raise ValueError("Route artifact changed")
             with np.load(path, allow_pickle=False) as source:
                 images = source["images"]
-            policy = Controller(model)
+            policy = Controller(model, gpu=gpu)
             if policy.planner is None:
                 raise ValueError("Expected a planning model")
             donor = Controller(Path("checkpoints") / route["donor"])
@@ -313,7 +373,11 @@ def candidates(ref, bank, model, output):
             if len(permitted) != 1:
                 raise ValueError("Ambiguous donor move at handoff")
             target = donor.actions[permitted.item()].inputs()
-            offered = policy.planner.candidates(scores)[0].tolist()
+            offered = (
+                policy.candidates.tolist()
+                if policy.session is not None
+                else policy.planner.candidates(scores)[0].tolist()
+            )
             order = scores[0].argsort(descending=True).tolist()
             matches = {i for i, action in enumerate(policy.actions) if action.inputs() == target}
             rows.append(
@@ -325,13 +389,18 @@ def candidates(ref, bank, model, output):
                     candidate_indices=offered,
                 )
             )
-    report = dict(bank=file_hash(manifest), sha256=file_hash(model), width=WIDTH, points=rows)
+    report = dict(
+        bank=file_hash(manifest),
+        sha256=file_hash(model),
+        width=len(rows[0]["candidate_indices"]),
+        points=rows,
+    )
     output.write_text(json.dumps(report, indent=2) + "\n")
     print("Donor move in candidates", sum(p["offered"] for p in rows), "of", len(rows))
 
 
 def play_routes(
-    ref, bank, models, output, workers, *, lookahead=True, boot_points=None, swap_at=None
+    ref, bank, models, output, workers, *, lookahead=True, boot_points=None, swap_at=None, gpu=False
 ):
     manifest = bank / "manifest.json"
     fingerprint = file_hash(manifest)
@@ -341,7 +410,7 @@ def play_routes(
         raise ValueError("Use distinct model names")
     points = [
         (p, route)
-        for r, route in zip(data["routes"], ROUTES, strict=True)
+        for r, route in zip(data["routes"], SUITES[data["protocol"]], strict=True)
         for p in r["points"]
         if not boot_points or p["name"] in boot_points
     ]
@@ -370,6 +439,7 @@ def play_routes(
             lookahead,
             live_views=live,
             swap_at=swap_at,
+            gpu=gpu,
         )
 
     if boot_points:

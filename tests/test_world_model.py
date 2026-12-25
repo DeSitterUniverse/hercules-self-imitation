@@ -263,7 +263,7 @@ def test_power_on_intervention_changes_only_one_decision(tmp_path, monkeypatch, 
         overrides=0,
         choose=lambda image: Move("move", RIGHT if controller.lookahead else LEFT, 20),
     )
-    monkeypatch.setattr(routes, "Controller", lambda model, lookahead: controller)
+    monkeypatch.setattr(routes, "Controller", lambda model, lookahead, gpu: controller)
     monkeypatch.setattr(routes, "measure", measure)
     monkeypatch.setattr(routes, "outcome", lambda *args: "death" if len(executed) == 3 else None)
     row = routes.assess(

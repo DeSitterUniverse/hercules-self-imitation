@@ -12,8 +12,10 @@ from .forward import stress
 from .learning import Reference, fit
 from .overlap import overlap
 from .ppo import tune
+from .profile import profile
 from .recovery import harvest
 from .reference import prepare
+from .rescue import collect as collect_rescues
 from .routes import candidates, play_routes, reserve_routes
 from .stages import stages
 from .transfer import transfer
@@ -38,6 +40,8 @@ def main(argv=None):
         ("harvest", "Search for validated recoveries at training sites"),
         ("branches", "Collect counterfactual emulator rollouts from training positions"),
         ("world", "Train an action-conditioned world model with latent search"),
+        ("practice", "Collect variable timing and paired recovery outcomes"),
+        ("profile", "Compare DirectML and CPU actions, execution providers and latency"),
         ("reserve", "Freeze held-out handoffs on verified alternate paths"),
         ("routes", "Compare controllers from the same alternate paths"),
         ("candidates", "Check the planner's proposals against unambiguous donor moves"),
@@ -56,12 +60,22 @@ def main(argv=None):
         p = commands.add_parser(task, help=description)
         p.add_argument("reference", type=Path, help="Practice directory or reference.npz")
         p.add_argument("output", type=Path)
-        if task not in ("fit", "adapt", "world", "candidates", "overlap"):
+        if task not in ("fit", "adapt", "world", "candidates", "overlap", "profile"):
             p.add_argument("--workers", type=int, default=6)
         if task == "harvest":
             p.add_argument("--attempts", type=int, default=2)
-        if task in ("branches", "world", "overlap"):
+        if task in ("branches", "world", "overlap", "practice"):
             p.add_argument("--initial", type=Path, default=Path("checkpoints/adapt.pt"))
+        if task in ("routes", "candidates", "stages", "finish"):
+            p.add_argument("--gpu", action="store_true", help="Use DirectML for evaluated policies")
+        if task == "reserve":
+            suite = p.add_mutually_exclusive_group()
+            suite.add_argument(
+                "--fresh", action="store_true", help="Use three additional donor paths"
+            )
+            suite.add_argument(
+                "--interrupted", action="store_true", help="Hand over during a press"
+            )
         if task == "branches":
             p.add_argument("--partial", action="store_true", help="Branch partway through moves")
         if task == "world":
@@ -73,6 +87,9 @@ def main(argv=None):
             p.add_argument("--threads", type=int, default=1)
         if task in ("routes", "candidates", "overlap"):
             p.add_argument("--bank", type=Path, required=True)
+        if task == "profile":
+            p.add_argument("--bank", type=Path, action="append", required=True)
+            p.add_argument("models", nargs="+", type=Path)
         if task in ("candidates", "overlap"):
             p.add_argument("model", type=Path)
         if task == "overlap":
@@ -142,7 +159,8 @@ def main(argv=None):
     ):
         parser.error("Provide an unused .pt path with room for the .json log")
     if (
-        args.task in ("benchmark", "stress", "transfer", "drift", "candidates", "overlap")
+        args.task
+        in ("benchmark", "stress", "transfer", "drift", "candidates", "overlap", "profile")
         and args.output.suffix != ".json"
     ):
         parser.error("Use a .json report path")
@@ -158,6 +176,10 @@ def main(argv=None):
         harvest(ref, args.output, args.workers, args.attempts)
     elif args.task == "branches":
         collect(ref, args.initial, args.output, args.workers, timing=args.partial)
+    elif args.task == "practice":
+        collect_rescues(ref, args.initial, args.output, args.workers)
+    elif args.task == "profile":
+        profile(ref, args.models, args.bank, args.output)
     elif args.task == "world":
         train_world(
             ref,
@@ -171,9 +193,11 @@ def main(argv=None):
             timing=args.timing,
         )
     elif args.task == "reserve":
-        reserve_routes(ref, args.output, args.workers)
+        reserve_routes(
+            ref, args.output, args.workers, fresh=args.fresh, interrupted=args.interrupted
+        )
     elif args.task == "candidates":
-        candidates(ref, args.bank, args.model, args.output)
+        candidates(ref, args.bank, args.model, args.output, gpu=args.gpu)
     elif args.task == "overlap":
         overlap(
             ref,
@@ -195,9 +219,10 @@ def main(argv=None):
             lookahead=not args.no_search,
             boot_points=args.boot_point,
             swap_at=args.swap_at,
+            gpu=args.gpu,
         )
     elif args.task == "finish":
-        finish(ref, args.models, args.reports, args.output, args.workers)
+        finish(ref, args.models, args.reports, args.output, args.workers, gpu=args.gpu)
     elif args.task == "stages":
         stages(
             ref,
@@ -207,6 +232,7 @@ def main(argv=None):
             reverse=args.reverse,
             nearby_step=args.nearby_step,
             boot_step=args.boot_step,
+            gpu=args.gpu,
         )
     elif args.task == "diversify":
         diversify(ref, args.report, args.output, args.workers, args.seed, match_ram=args.match_ram)

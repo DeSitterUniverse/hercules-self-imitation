@@ -124,8 +124,8 @@ class WorldModel(nn.Module):
         top = prior.topk(WIDTH, dim=-1).indices
         other = self.sibling[top[:, 0]]
         replace = ~(top == other[:, None]).any(dim=-1)
-        top[replace, -1] = other[replace]
-        return top
+        last = torch.where(replace, other, top[:, -1])
+        return torch.cat((top[:, :-1], last[:, None]), dim=1)
 
     def imagine(self, state, prior):
         """Expand six root moves. Halve the frontier after each imagined step.
@@ -139,7 +139,8 @@ class WorldModel(nn.Module):
         root = actions
         policy = self.policy(state).log_softmax(-1).gather(1, root)
         scores = prior.gather(1, root)
-        active = torch.arange(WIDTH).expand(batch, -1)
+        slots = torch.arange(WIDTH, device=state.device)
+        active = slots.expand(batch, -1)
         hidden = state[:, None].expand(-1, WIDTH, -1)
         rewards = torch.zeros_like(scores)
         weights = torch.ones_like(scores)
@@ -152,8 +153,11 @@ class WorldModel(nn.Module):
             rewards = rewards + weights * r.view(batch, width)
             weights = weights * self.discounts[actions]
             q = rewards + weights * v.view(batch, width)
-            sums.scatter_add_(1, active, q)
-            counts.scatter_add_(1, active, torch.ones_like(q))
+            # Each survivor belongs to one original slot. A six-column mask
+            # keeps this reduction on DirectML, which lacks scatter-add.
+            membership = (active[:, :, None] == slots).to(q.dtype)
+            sums = sums + (membership * q[:, :, None]).sum(1)
+            counts = counts + membership.sum(1)
             if depth + 1 == DEPTH:
                 break
             merit = (scores + 0.25 * policy).gather(1, active) + 4 * q
@@ -172,11 +176,18 @@ def select(plan, policy_weight, value_weight):
     return root.gather(1, utility.argmax(1, keepdim=True)).flatten()
 
 
-def decide(model, image, context, previous, scores, weights, *, lookahead=True):
-    current = torch.from_numpy(np.ascontiguousarray(rgb(image)))[None]
-    state = model.represent(current, context, torch.tensor([previous]))
+def plan(model, state, scores, weights, *, lookahead=True):
+    """Shared tensor operations for PyTorch inference and DirectML export."""
     if not lookahead:
         root = model.candidates(scores)
         utility = scores.gather(1, root) + weights[0] * model.policy(state).gather(1, root)
-        return root[0, utility.argmax()].item()
-    return select(model.imagine(state, scores), *weights).item()
+        return root.gather(1, utility.argmax(1, keepdim=True)).flatten(), root
+    imagined = model.imagine(state, scores)
+    return select(imagined, *weights), imagined[0]
+
+
+def decide(model, image, context, previous, scores, weights, *, lookahead=True):
+    current = torch.from_numpy(np.ascontiguousarray(rgb(image)))[None]
+    state = model.represent(current, context, torch.tensor([previous]))
+    decision, _ = plan(model, state, scores, weights, lookahead=lookahead)
+    return decision.item()

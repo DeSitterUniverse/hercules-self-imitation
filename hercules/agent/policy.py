@@ -204,7 +204,9 @@ def export(source, output):
 
 
 class Controller:
-    def __init__(self, checkpoint, neural_only=True, *, sample_seed=None, lookahead=True):
+    def __init__(
+        self, checkpoint, neural_only=True, *, sample_seed=None, lookahead=True, gpu=False
+    ):
         torch.set_num_threads(1)
         model = torch.load(checkpoint, weights_only=True, map_location="cpu")
         if model["format"] not in ("exploration-v1", "vision-v1", "vision-gru-v1", PLAN_FORMAT):
@@ -231,6 +233,16 @@ class Controller:
             self.planner.eval()
             self.weights = model["planning_weights"]
         self.neural_only = neural_only
+        self.backend = None
+        self.session = None
+        if gpu:
+            if not neural_only or model["format"] == "exploration-v1":
+                raise ValueError("DirectML requires an exported visual policy")
+            from .gpu import shared_session
+
+            self.fingerprint = file_hash(Path(checkpoint))
+            self.session = shared_session(self)
+            self.backend = self.session.info
         self.margin = model.get("margin", 0.0)
         if sample_seed is not None and (not neural_only or not self.margin):
             raise ValueError("Sampling needs a neural model trained on separated alternatives")
@@ -253,7 +265,19 @@ class Controller:
     @torch.inference_mode()
     def observe(self, image):
         """Advance only the visual history, without inventing a previous action."""
-        x = torch.from_numpy(self.hist.state(image)[None])
+        stack = self.hist.state(image)[None]
+        x = torch.from_numpy(stack)
+        if self.session is not None:
+            if self.lookahead != self.session.lookahead:
+                from .gpu import shared_session
+
+                self.session = shared_session(self)
+            z, scores, self.planned, self.candidates = self.session.predict(
+                stack, self.history, image, self.hist.recent[0]
+            )
+            if self.head is not None:
+                self.history = advance(self.history, z)
+            return x, z, scores
         z, scores = self.network(x)
         if self.head is not None:
             self.history = advance(self.history, z)
@@ -264,14 +288,18 @@ class Controller:
     def choose(self, image):
         x, z, scores = self.observe(image)
         if self.planner is not None:
-            label = decide(
-                self.planner,
-                image,
-                self.history,
-                self.hist.recent[0],
-                scores,
-                self.weights,
-                lookahead=self.lookahead,
+            label = (
+                self.planned
+                if self.session is not None
+                else decide(
+                    self.planner,
+                    image,
+                    self.history,
+                    self.hist.recent[0],
+                    scores,
+                    self.weights,
+                    lookahead=self.lookahead,
+                )
             )
             self.overrides += int(label != scores.argmax(1).item())
         elif self.sampler is not None:
