@@ -6,6 +6,7 @@ from pathlib import Path
 from .adapt import adapt
 from .discovery import discover
 from .diversify import diversify, drift
+from .finish import finish
 from .forward import stress
 from .learning import Reference, fit
 from .ppo import tune
@@ -38,6 +39,7 @@ def main(argv=None):
         ("ppo", "Fine-tune the recurrent head with on-policy emulator rollouts"),
         ("benchmark", "Compare models on held-out faults with paired clean controls"),
         ("stages", "Play every test fault and control to a visible clear or failure"),
+        ("finish", "Replay stage differences from BIOS and keep playing to the ending"),
         ("stress", "Inject one fault after boot, then play 64 more decisions"),
         ("transfer", "Hand over control on an alternate, verified stage continuation"),
     ]:
@@ -48,6 +50,8 @@ def main(argv=None):
             p.add_argument("--workers", type=int, default=6)
         if task == "harvest":
             p.add_argument("--attempts", type=int, default=2)
+        if task == "finish":
+            p.add_argument("--reports", type=Path, required=True, help="Primary stages directory")
         if task == "stages":
             suite = p.add_mutually_exclusive_group()
             suite.add_argument(
@@ -79,7 +83,7 @@ def main(argv=None):
         if task == "transfer":
             p.add_argument("--donor", type=Path, default=Path("checkpoints/branches.pt"))
             p.add_argument("--seed", type=int, default=1)
-        if task in ("benchmark", "stress", "transfer", "stages"):
+        if task in ("benchmark", "stress", "transfer", "stages", "finish"):
             p.add_argument("models", nargs="+", type=Path)
     args = parser.parse_args(argv)
     if args.task == "prepare":
@@ -111,6 +115,8 @@ def main(argv=None):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.task == "harvest":
         harvest(ref, args.output, args.workers, args.attempts)
+    elif args.task == "finish":
+        finish(ref, args.models, args.reports, args.output, args.workers)
     elif args.task == "stages":
         stages(
             ref,
