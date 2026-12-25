@@ -15,6 +15,7 @@ from .dataset import file_hash
 from .ending import card, level_complete
 from .evaluate import progress
 from .moves import Move
+from .world_model import FORMAT as PLAN_FORMAT
 
 
 def check_trace(report, rows, root):
@@ -82,7 +83,7 @@ def audit(model, folder, datasets):
     folder = Path(folder)
     trained = torch.load(model, weights_only=True, map_location="cpu")
     if (
-        trained["format"] not in ("vision-v1", "vision-gru-v1")
+        trained["format"] not in ("vision-v1", "vision-gru-v1", PLAN_FORMAT)
         or {"visual", "pixels", "labels", "recent", "runs"} & trained.keys()
     ):
         raise ValueError("Expected stripped visual model")

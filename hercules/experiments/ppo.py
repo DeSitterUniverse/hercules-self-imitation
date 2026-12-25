@@ -55,6 +55,7 @@ def tune(ref, model, output, workers, *, updates=8, batch=20, seed=165, correcti
     extra = correction_examples(ref, corrections) if corrections else None
     if (
         c.head is None
+        or c.planner is not None
         or torch.load(model, map_location="cpu", weights_only=True)["parent"] != ref.fingerprint
     ):
         raise ValueError("PPO needs a recurrent child of the reference CNN")

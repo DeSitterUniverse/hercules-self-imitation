@@ -49,7 +49,7 @@ def adapt(ref, initial, corrections, output, *, epochs=32, seed=421, threads=3):
     initial = Path(initial)
     model = Controller(initial)
     parent = torch.load(initial, map_location="cpu", weights_only=True).get("parent")
-    if model.head is None or parent != ref.fingerprint:
+    if model.head is None or model.planner is not None or parent != ref.fingerprint:
         raise ValueError("Start with a GRU trained on this reference CNN")
     extra = correction_examples(ref, corrections)
     if not len(extra.labels):

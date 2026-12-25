@@ -1,4 +1,4 @@
-"""A small convolutional policy with a nonparametric action memory.
+"""Visual action selection for the CNN, recurrent and latent planning policies.
 
 Training data come exclusively from the agent's own verified explorations.
 No trajectory lookup, progress readout, level identifiers or absolute time.
@@ -18,6 +18,8 @@ from torch import nn
 from .dataset import file_hash
 from .moves import Move
 from .temporal import TemporalHead, advance
+from .world_model import FORMAT as PLAN_FORMAT
+from .world_model import WorldModel, decide
 
 
 def frame(image):
@@ -202,10 +204,10 @@ def export(source, output):
 
 
 class Controller:
-    def __init__(self, checkpoint, neural_only=True, *, sample_seed=None):
+    def __init__(self, checkpoint, neural_only=True, *, sample_seed=None, lookahead=True):
         torch.set_num_threads(1)
         model = torch.load(checkpoint, weights_only=True, map_location="cpu")
-        if model["format"] not in ("exploration-v1", "vision-v1", "vision-gru-v1"):
+        if model["format"] not in ("exploration-v1", "vision-v1", "vision-gru-v1", PLAN_FORMAT):
             raise ValueError("Unknown model")
         self.actions = [Move(*v) for v in model["vocab"]]
         self.network = Vision(len(self.actions))
@@ -213,11 +215,21 @@ class Controller:
         self.network.eval()
         self.head = None
         self.history = None
-        if model["format"] == "vision-gru-v1":
+        self.planner = None
+        self.overrides = 0
+        self.lookahead = lookahead
+        if not lookahead and model["format"] != PLAN_FORMAT:
+            raise ValueError("Search ablation requires a planning checkpoint")
+        if model["format"] in ("vision-gru-v1", PLAN_FORMAT):
             self.head = TemporalHead(len(self.actions))
             self.head.load_state_dict(model["temporal"])
             self.head.eval()
             self.scale = model["scale"]
+        if model["format"] == PLAN_FORMAT:
+            self.planner = WorldModel(self.actions)
+            self.planner.load_state_dict(model["world_model"])
+            self.planner.eval()
+            self.weights = model["planning_weights"]
         self.neural_only = neural_only
         self.margin = model.get("margin", 0.0)
         if sample_seed is not None and (not neural_only or not self.margin):
@@ -239,13 +251,30 @@ class Controller:
         self.context_weight = torch.tensor([700.0, 260.0, 120.0])
 
     @torch.inference_mode()
-    def choose(self, image):
+    def observe(self, image):
+        """Advance only the visual history, without inventing a previous action."""
         x = torch.from_numpy(self.hist.state(image)[None])
         z, scores = self.network(x)
         if self.head is not None:
             self.history = advance(self.history, z)
             scores = scores + self.scale * self.head(self.history[:, :-1])
-        if self.sampler is not None:
+        return x, z, scores
+
+    @torch.inference_mode()
+    def choose(self, image):
+        x, z, scores = self.observe(image)
+        if self.planner is not None:
+            label = decide(
+                self.planner,
+                image,
+                self.history,
+                self.hist.recent[0],
+                scores,
+                self.weights,
+                lookahead=self.lookahead,
+            )
+            self.overrides += int(label != scores.argmax(1).item())
+        elif self.sampler is not None:
             options = (scores[0] >= scores.max() - self.margin).nonzero().flatten().tolist()
             label = self.sampler.choice(options) if len(options) > 1 else options[0]
         elif self.neural_only:

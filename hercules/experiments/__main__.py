@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from .adapt import adapt
+from .branches import collect
 from .discovery import discover
 from .diversify import diversify, drift
 from .finish import finish
@@ -12,9 +13,11 @@ from .learning import Reference, fit
 from .ppo import tune
 from .recovery import harvest
 from .reference import prepare
+from .routes import candidates, play_routes, reserve_routes
 from .stages import stages
 from .transfer import transfer
 from .trials import benchmark
+from .world_training import train_world
 
 
 def main(argv=None):
@@ -32,6 +35,11 @@ def main(argv=None):
     p.add_argument("--frames", type=int, default=200_000)
     for task, description in [
         ("harvest", "Search for validated recoveries at training sites"),
+        ("branches", "Collect counterfactual emulator rollouts from training positions"),
+        ("world", "Train an action-conditioned world model with latent search"),
+        ("reserve", "Freeze held-out handoffs on verified alternate paths"),
+        ("routes", "Compare controllers from the same alternate paths"),
+        ("candidates", "Check the planner's proposals against unambiguous donor moves"),
         ("diversify", "Compose alternate demonstrations from the harvest report"),
         ("drift", "Check whether the same local changes affect later views"),
         ("fit", "Train a GRU on CNN features, optionally including recoveries"),
@@ -46,10 +54,29 @@ def main(argv=None):
         p = commands.add_parser(task, help=description)
         p.add_argument("reference", type=Path, help="Practice directory or reference.npz")
         p.add_argument("output", type=Path)
-        if task not in ("fit", "adapt"):
+        if task not in ("fit", "adapt", "world", "candidates"):
             p.add_argument("--workers", type=int, default=6)
         if task == "harvest":
             p.add_argument("--attempts", type=int, default=2)
+        if task in ("branches", "world"):
+            p.add_argument("--initial", type=Path, default=Path("checkpoints/adapt.pt"))
+        if task == "branches":
+            p.add_argument("--partial", action="store_true", help="Branch partway through moves")
+        if task == "world":
+            p.add_argument("--branches", type=Path, help="Omit to pretrain on clean play alone")
+            p.add_argument("--timing", type=Path, help="Extra outcomes from interrupted moves")
+            p.add_argument("--warm-start", type=Path)
+            p.add_argument("--epochs", type=int, default=8)
+            p.add_argument("--seed", type=int, default=817)
+            p.add_argument("--threads", type=int, default=1)
+        if task in ("routes", "candidates"):
+            p.add_argument("--bank", type=Path, required=True)
+        if task == "candidates":
+            p.add_argument("model", type=Path)
+        if task == "routes":
+            p.add_argument("--boot-point", action="append", help="Repeat a named handoff from BIOS")
+            p.add_argument("--no-search", action="store_true", help="Disable latent rollouts only")
+            p.add_argument("models", nargs="+", type=Path)
         if task == "finish":
             p.add_argument("--reports", type=Path, required=True, help="Primary stages directory")
         if task == "stages":
@@ -103,7 +130,10 @@ def main(argv=None):
         args.output.suffix != ".pt" or args.output.with_suffix(".json").exists()
     ):
         parser.error("Provide an unused .pt path with room for the .json log")
-    if args.task in ("benchmark", "stress", "transfer", "drift") and args.output.suffix != ".json":
+    if (
+        args.task in ("benchmark", "stress", "transfer", "drift", "candidates")
+        and args.output.suffix != ".json"
+    ):
         parser.error("Use a .json report path")
     if args.task == "diversify" and (
         args.output.suffix != ".npz" or args.output.with_suffix(".json").exists()
@@ -115,6 +145,34 @@ def main(argv=None):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.task == "harvest":
         harvest(ref, args.output, args.workers, args.attempts)
+    elif args.task == "branches":
+        collect(ref, args.initial, args.output, args.workers, timing=args.partial)
+    elif args.task == "world":
+        train_world(
+            ref,
+            args.initial,
+            args.branches,
+            args.output,
+            epochs=args.epochs,
+            seed=args.seed,
+            threads=args.threads,
+            warm_start=args.warm_start,
+            timing=args.timing,
+        )
+    elif args.task == "reserve":
+        reserve_routes(ref, args.output, args.workers)
+    elif args.task == "candidates":
+        candidates(ref, args.bank, args.model, args.output)
+    elif args.task == "routes":
+        play_routes(
+            ref,
+            args.bank,
+            args.models,
+            args.output,
+            args.workers,
+            lookahead=not args.no_search,
+            boot_points=args.boot_point,
+        )
     elif args.task == "finish":
         finish(ref, args.models, args.reports, args.output, args.workers)
     elif args.task == "stages":

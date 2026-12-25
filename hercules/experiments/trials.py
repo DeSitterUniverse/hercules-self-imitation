@@ -142,7 +142,7 @@ def compare(reference, step, image, world):
     return visible, match, reward
 
 
-def initial(game, ref, case):
+def restore_position(game, ref, case):
     anchor = case.step if case.anchor is None else case.anchor
     saved = (ref.folder / f"{anchor}.z").read_bytes()
     if hashlib.sha256(saved).hexdigest() != case.sha256:
@@ -156,6 +156,11 @@ def initial(game, ref, case):
     w = measure(game)
     if any(before[k] != v for k, v in {**w.summary(), **w.engine()}.items()):
         raise ValueError("Snapshot does not match the reference")
+    return w
+
+
+def initial(game, ref, case):
+    w = restore_position(game, ref, case)
     return inject(game, ref, case, w, ref.controller.actions[ref.labels[case.step]].inputs())
 
 
@@ -237,6 +242,8 @@ def aggregate(episodes):
 def score(reference, model, pool, split):
     model = Path(model)
     c = Controller(model)
+    if c.planner is not None:
+        raise ValueError("The feature-only benchmark cannot run search. Use stages or routes.")
     if c.actions != reference.controller.actions or any(
         not torch.equal(x, y)
         for x, y in zip(

@@ -79,7 +79,7 @@ def collect(game, ref, donor, limit):
 def play(game, point, checkpoint, limit, budget):
     policy = Controller(checkpoint)
     for image in point.images[:-1]:
-        policy.choose(image)
+        policy.observe(image)
     game.resume(point.state)
     w = measure(game)
     if point.start != {**w.summary(), **w.engine()}:
