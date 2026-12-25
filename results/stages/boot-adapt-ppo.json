@@ -1,0 +1,104 @@
+{
+  "protocol": "stage-recovery-v1",
+  "forward_only": true,
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "seed": 115,
+  "decision_limit": 750,
+  "frame_limit": 50000,
+  "model": "adapt-ppo.pt",
+  "sha256": "b30ea5800ef4d2e4b841801057201b82f2c825583ae62adc58e8cc87425b3cea",
+  "summary": {
+    "clean": {
+      "trials": 1,
+      "clears": 1
+    },
+    "faults": {
+      "trials": 3,
+      "clears": 2
+    },
+    "changed": {
+      "trials": 3,
+      "clears": 2
+    },
+    "by_kind": {
+      "delay": {
+        "trials": 1,
+        "clears": 0
+      },
+      "release": {
+        "trials": 1,
+        "clears": 1
+      },
+      "wrong": {
+        "trials": 1,
+        "clears": 1
+      }
+    }
+  },
+  "trials": [
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 256,
+      "frames": 15654,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "1b64a48c1b00d1c288c88956636c276914808fa44b1b11c25d3d65855ae24cfc",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 182,
+      "frames": 7022,
+      "final_frame": 28817,
+      "lives": 3,
+      "hp": 0,
+      "trace": "0dee29279c9074978944245c8432f2dc1a84ac31484af2a0cbeb4e20e2c839d0",
+      "capture": "1c1b7b391056608235d850c8dc5b6dccc3a7a534613351ed8972478adf1206c2"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "clear",
+      "decisions": 407,
+      "frames": 21368,
+      "final_frame": 43163,
+      "lives": 4,
+      "hp": 146,
+      "trace": "6e62f73e1a7d2c3ef4210983ea63da899a3454aa081fcdcbc83ec0893ee33122",
+      "capture": "3be10d66c5ebd7048d0a61b9929fa4e96d41509eec190c760aeb3c9c35ca6c1b"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 270,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "clear",
+      "decisions": 367,
+      "frames": 19734,
+      "final_frame": 41529,
+      "lives": 4,
+      "hp": 74,
+      "trace": "e6739bbb341a3971b722ad69264b5b18c0d104c47153632b82e59ffcbfd6da04",
+      "capture": "c55d5117353e96cd1eee8a5c301cc2e7c9cadfd10e2bf50ddab6aff079d9954c"
+    }
+  ]
+}

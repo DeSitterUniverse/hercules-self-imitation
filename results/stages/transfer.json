@@ -1,0 +1,248 @@
+{
+  "protocol": "alternate-continuation-v1",
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "donor": {
+    "model": "branches.pt",
+    "sha256": "757979dd4164fa5f39c4b56c16be8401a9c1d551d8cb4016edfd57adf111decf",
+    "seed": 1,
+    "clear": {
+      "step": 3124,
+      "frame": 210382,
+      "level": 10,
+      "health": 14
+    }
+  },
+  "limit": 320,
+  "frame_budget": 24000,
+  "handoffs": [
+    {
+      "step": 2862,
+      "start": {
+        "t": 197995,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 103,
+        "lives": 9,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000700000005000000",
+        "level": 10,
+        "mode": 3,
+        "outcome": 0,
+        "phase": 1,
+        "loading": 0
+      }
+    },
+    {
+      "step": 2895,
+      "start": {
+        "t": 200415,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 13,
+        "lives": 9,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000d00000006000000",
+        "level": 10,
+        "mode": 3,
+        "outcome": 0,
+        "phase": 3,
+        "loading": 0
+      }
+    }
+  ],
+  "trials": [
+    {
+      "model": "history.pt",
+      "sha256": "d372a0876a1a36f19f37a80bb7b7f3864df3ab893dadd6db83d70a3357ca0f6e",
+      "step": 2862,
+      "trace": "3ffe907807aa432724df3517f3f79dcfcb9d632422a08ee425dab2e9e1d1a76f",
+      "completed": 1,
+      "stop": "death",
+      "phases": [
+        1
+      ],
+      "final": {
+        "t": 198035,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 103,
+        "lives": 8,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000700000005000000"
+      }
+    },
+    {
+      "model": "adapt.pt",
+      "sha256": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+      "step": 2862,
+      "trace": "3ffe907807aa432724df3517f3f79dcfcb9d632422a08ee425dab2e9e1d1a76f",
+      "completed": 1,
+      "stop": "death",
+      "phases": [
+        1
+      ],
+      "final": {
+        "t": 198035,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 103,
+        "lives": 8,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000700000005000000"
+      }
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "sha256": "b30ea5800ef4d2e4b841801057201b82f2c825583ae62adc58e8cc87425b3cea",
+      "step": 2862,
+      "trace": "3ffe907807aa432724df3517f3f79dcfcb9d632422a08ee425dab2e9e1d1a76f",
+      "completed": 1,
+      "stop": "death",
+      "phases": [
+        1
+      ],
+      "final": {
+        "t": 198035,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 103,
+        "lives": 8,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000700000005000000"
+      }
+    },
+    {
+      "model": "branches.pt",
+      "sha256": "757979dd4164fa5f39c4b56c16be8401a9c1d551d8cb4016edfd57adf111decf",
+      "step": 2862,
+      "trace": "f471833ca11592edbfd66b7001145b625cf2d18063ab0703ebc2f79192a7ff39",
+      "completed": 262,
+      "stop": "clear",
+      "phases": [
+        1,
+        3,
+        5
+      ],
+      "final": {
+        "t": 210382,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 14,
+        "lives": 9,
+        "scene": 0,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff001f003b000c002700"
+      }
+    },
+    {
+      "model": "history.pt",
+      "sha256": "d372a0876a1a36f19f37a80bb7b7f3864df3ab893dadd6db83d70a3357ca0f6e",
+      "step": 2895,
+      "trace": "5b3d50b406bce7cabbac63c3be9b0e0b017aa5d3e1e4376c125ab8a0d5422f57",
+      "completed": 4,
+      "stop": "death",
+      "phases": [
+        3
+      ],
+      "final": {
+        "t": 200687,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 13,
+        "lives": 8,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000d00000006000000"
+      }
+    },
+    {
+      "model": "adapt.pt",
+      "sha256": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+      "step": 2895,
+      "trace": "3c8e54951d75deab2d28080067f1aa6529c74db68e12a24c55492e69c8c4236b",
+      "completed": 4,
+      "stop": "death",
+      "phases": [
+        3
+      ],
+      "final": {
+        "t": 200623,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 13,
+        "lives": 8,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000d00000006000000"
+      }
+    },
+    {
+      "model": "adapt-ppo.pt",
+      "sha256": "b30ea5800ef4d2e4b841801057201b82f2c825583ae62adc58e8cc87425b3cea",
+      "step": 2895,
+      "trace": "3c8e54951d75deab2d28080067f1aa6529c74db68e12a24c55492e69c8c4236b",
+      "completed": 4,
+      "stop": "death",
+      "phases": [
+        3
+      ],
+      "final": {
+        "t": 200623,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 13,
+        "lives": 8,
+        "scene": 70,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff000d00000006000000"
+      }
+    },
+    {
+      "model": "branches.pt",
+      "sha256": "757979dd4164fa5f39c4b56c16be8401a9c1d551d8cb4016edfd57adf111decf",
+      "step": 2895,
+      "trace": "910fba472f744e51dd4c7f3e3c9351e7601718a95a26216f9f80ad50f4c7f3aa",
+      "completed": 229,
+      "stop": "clear",
+      "phases": [
+        3,
+        5
+      ],
+      "final": {
+        "t": 210382,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "hp": 14,
+        "lives": 9,
+        "scene": 0,
+        "count": 0,
+        "anim": -1,
+        "bag": "0001ff001f003b000c002700"
+      }
+    }
+  ]
+}

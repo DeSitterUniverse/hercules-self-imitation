@@ -16,6 +16,8 @@ __pycache__/
 !checkpoints/campaign.pt
 !checkpoints/branches.pt
 !checkpoints/history.pt
+!checkpoints/adapt.pt
+!checkpoints/adapt-ppo.pt
 !checkpoints/recovery.pt
 !checkpoints/ppo.pt
 !checkpoints/matched.pt

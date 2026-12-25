@@ -1,0 +1,233 @@
+{
+  "protocol": "stage-nearby-v1",
+  "forward_only": false,
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "seed": 115,
+  "decision_limit": 750,
+  "frame_limit": 50000,
+  "anchor": 270,
+  "model": "history.pt",
+  "sha256": "d372a0876a1a36f19f37a80bb7b7f3864df3ab893dadd6db83d70a3357ca0f6e",
+  "summary": {
+    "clean": {
+      "trials": 3,
+      "clears": 3
+    },
+    "faults": {
+      "trials": 9,
+      "clears": 1
+    },
+    "changed": {
+      "trials": 9,
+      "clears": 1
+    },
+    "by_kind": {
+      "delay": {
+        "trials": 3,
+        "clears": 0
+      },
+      "release": {
+        "trials": 3,
+        "clears": 1
+      },
+      "wrong": {
+        "trials": 3,
+        "clears": 0
+      }
+    }
+  },
+  "trials": [
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 255,
+      "frames": 15642,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "c072762fbf59510fbc52a880737250bf5ff1f9eef1220c56038d1438ab184b18",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 97,
+      "frames": 4652,
+      "final_frame": 26459,
+      "lives": 3,
+      "hp": 0,
+      "trace": "98d71ee79150488156739a57ad47862ad5f9ba9d3b8d60da8eb41924c298321d",
+      "capture": "7ddaedd71f45dde3e767a34c11b1169540e5901aa2680819588c56e57320703c"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "clear",
+      "decisions": 256,
+      "frames": 15654,
+      "final_frame": 37461,
+      "lives": 4,
+      "hp": 251,
+      "trace": "8d7ea1354f9dcc0d7c2902b23c180a9d972d1d1122039c752e80aabeb90f3e31",
+      "capture": "bd33aa3dd25776f96df940fcbe9a5925f428081fbdbd6d9dd99cccd422ba173a"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 271,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 82,
+      "frames": 4846,
+      "final_frame": 26653,
+      "lives": 3,
+      "hp": 0,
+      "trace": "c1b094a13f42105dfa86a417a165d431a317d54de5a1f6d47b21512ed19aaa2d",
+      "capture": "03b29b8afeffdc645dc8eae035008b6fb3d54b9c5c4d2168fa259f13179ada16"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 249,
+      "frames": 15570,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "9b0cd84087d575ebb0ae97c9def79706fd19dca313d75b6399acf2a7b4ca38e3",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 232,
+      "frames": 8550,
+      "final_frame": 30429,
+      "lives": 3,
+      "hp": 0,
+      "trace": "32d0fa090cb348e67d51d709a4f1d84db1211a1604820decc83326fe64416f41",
+      "capture": "38a2609ae0c6ad880e676a5c969b45eaca05b5efc263e8b65e1ee34fbecf4bb5"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 232,
+      "frames": 8550,
+      "final_frame": 30429,
+      "lives": 3,
+      "hp": 0,
+      "trace": "2bba7d5174050fba544297c58de78b1414c1d9b57d220d46c770e85b2b40a351",
+      "capture": "38a2609ae0c6ad880e676a5c969b45eaca05b5efc263e8b65e1ee34fbecf4bb5"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 277,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 181,
+      "frames": 7480,
+      "final_frame": 29359,
+      "lives": 3,
+      "hp": 0,
+      "trace": "7817a518f406b2bf2c952ba088c9932fb3f9b97aa8e0d97d664c36b4f53ceb6c",
+      "capture": "3afac0680a7f3068b2b6b0e6f5b58e35b8836a36dd6ce4e61f855b72be6a4d18"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "clean",
+      "ticks": 0,
+      "changed": false,
+      "stop": "clear",
+      "decisions": 243,
+      "frames": 15498,
+      "final_frame": 37449,
+      "lives": 4,
+      "hp": 255,
+      "trace": "aa2adcbfb96e299ad7a0b94773b09074ee936760d720db146d97d7f44687e200",
+      "capture": "093911d77d568dca2a2fba3b69a5d64477c61ea0b0d4f8ec040f9de16eedc7b4"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "delay",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 147,
+      "frames": 7204,
+      "final_frame": 29155,
+      "lives": 3,
+      "hp": 0,
+      "trace": "cf02ad30dce57df2a975924579e594e41eeb8bedff81edcdc5fdb0058d9e0c72",
+      "capture": "a91e8c696ba91114827fb5e9089ea97aa325cfbce71bd1b52f059d8298540b78"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "release",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 97,
+      "frames": 4574,
+      "final_frame": 26525,
+      "lives": 3,
+      "hp": 0,
+      "trace": "e6d1109764759b972b2ab3e795b7d018a17663388f38ef472e70689a9b379020",
+      "capture": "34063936b4ed2a236712010d9ff2fa5dc697dd15e2962cd14a49281bc2715afd"
+    },
+    {
+      "stage": 1,
+      "level": 1,
+      "step": 283,
+      "kind": "wrong",
+      "ticks": 6,
+      "changed": true,
+      "stop": "death",
+      "decisions": 121,
+      "frames": 5478,
+      "final_frame": 27429,
+      "lives": 2,
+      "hp": 0,
+      "trace": "216d55658cffb8a921e2de4bbeef1c68abc788600ae5451a2f3926783fc1c82b",
+      "capture": "358181057b6a8dad0a319478369cb104e70bf95d48a999ea1252717dedd4148e"
+    }
+  ]
+}
