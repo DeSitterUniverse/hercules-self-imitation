@@ -31,6 +31,8 @@ In the [stage completion study](docs/STAGE_RECOVERY.md), the [History GRU](check
 
 [Adapt + PPO](checkpoints/adapt-ppo.pt) also cleared 57 of 87, including a stage-ten mistake that killed both other models. In the [full-game follow-up](docs/STAGE_RECOVERY.md#playing-on-after-the-disturbed-stage), it recovered and reached the ending with nine lives. It also lost a stage-one case that History and Adapt cleared.
 
+**Can planning help on unfamiliar paths?** A [4.02M-parameter world model](checkpoints/latent.pt) took over from other controllers at [19 positions on three alternate paths](docs/WORLD_MODEL.md). It cleared **8 of 19**, tying Adapt. History GRU cleared 5 and the same world model with search disabled cleared 7. Planning gained [one stage-one clear](docs/media/world/latent-release-096.png) over Adapt and lost [another](docs/media/world/adapt-left-096.png). All four failed on the alternate stage-nine path.
+
 The earlier [eight-decision test](docs/ROBUSTNESS.md) asked whether the screen and game state soon matched the clean route. Adding visual memory to the CNN improved that score from **13 to 16 out of 52** errors that immediately changed the screen. All three gains followed an input that replaced the held buttons with a horizontal direction.
 
 ![Stage one, synchronized from power-on. After the same six-frame error, the CNN matches none of the next eight reference decisions and the recurrent model matches seven.](docs/media/recovery.gif)

@@ -1,0 +1,48 @@
+{
+  "device": "CPU",
+  "threads": 1,
+  "cpu": "Intel Core i7-12700K",
+  "torch": "2.13.0+cpu",
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "decisions": 3244,
+  "warmup": 32,
+  "campaign_in_background": true,
+  "results": {
+    "history": {
+      "model": "history.pt",
+      "sha256": "d372a0876a1a36f19f37a80bb7b7f3864df3ab893dadd6db83d70a3357ca0f6e",
+      "elapsed_ms": [
+        4184.623,
+        4291.44,
+        4168.664
+      ]
+    },
+    "adapt": {
+      "model": "adapt.pt",
+      "sha256": "5ae26aa6ce6b7b0dc6407f88aea6cac8538b4a45a3de9a92802c2f083ac3eb3a",
+      "elapsed_ms": [
+        4204.575,
+        4204.7,
+        4149.306
+      ]
+    },
+    "no-search": {
+      "model": "latent.pt",
+      "sha256": "52bd281a99b8d87d9e57164daf31feb28216c29970cf925b88851654a511af89",
+      "elapsed_ms": [
+        9536.047,
+        9147.936,
+        9027.694
+      ]
+    },
+    "latent": {
+      "model": "latent.pt",
+      "sha256": "52bd281a99b8d87d9e57164daf31feb28216c29970cf925b88851654a511af89",
+      "elapsed_ms": [
+        21393.139,
+        21765.69,
+        20684.395
+      ]
+    }
+  }
+}

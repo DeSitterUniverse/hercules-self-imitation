@@ -8,6 +8,7 @@ Follow the [Windows setup](../README.md#watch-the-model) and run these commands 
 | Train a CNN on an existing discovery | [Run the steps separately](#run-the-steps-separately) |
 | Train a recurrent policy or try PPO | [Start with the campaign CNN](#train-a-recurrent-policy) |
 | Fine-tune History and measure recovery through a visible clear | [Run the stage completion study](STAGE_RECOVERY.md#reproduce) |
+| Train a world model and test planning on unfamiliar paths | [Run the route handoffs](WORLD_MODEL.md#reproduce) |
 | Compare local variations on a route | [Build alternative demonstrations](#build-alternative-demonstrations) |
 | Watch trained weights immediately | [Use the player](../README.md#watch-the-model) |
 
