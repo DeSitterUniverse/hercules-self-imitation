@@ -1,0 +1,27 @@
+{
+  "protocol": "unfamiliar-paths-v1",
+  "reference": "c7c8cdb7fca311377b72553ce33260761837545d57ed14e34fc464703653ef4a",
+  "bank": "3b8aae6f732cd5fce93324349092b9205f7ffdc241bedd3ac3238a04e1deee63",
+  "model": "latent.pt",
+  "sha256": "52bd281a99b8d87d9e57164daf31feb28216c29970cf925b88851654a511af89",
+  "decision_limit": 750,
+  "frame_limit": 50000,
+  "clears": 1,
+  "trials": [
+    {
+      "name": "release-016",
+      "stage": 1,
+      "stop": "clear",
+      "decisions": 350,
+      "frames": 20532,
+      "final_frame": 42577,
+      "lives": 4,
+      "hp": 182,
+      "trace": "f61720ba0b7bda1058b0410fc4aaec78faf1c606f5010a31c67994f15282ea1b",
+      "capture": "49c1bb074eb68742a63a2e35ef78f0bc35769ec7d0b0a1f872e503fe7666a941",
+      "overrides": 13,
+      "lookahead": false
+    }
+  ],
+  "forward_only": true
+}

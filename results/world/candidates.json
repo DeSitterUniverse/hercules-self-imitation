@@ -1,0 +1,404 @@
+{
+  "bank": "3b8aae6f732cd5fce93324349092b9205f7ffdc241bedd3ac3238a04e1deee63",
+  "sha256": "52bd281a99b8d87d9e57164daf31feb28216c29970cf925b88851654a511af89",
+  "width": 6,
+  "points": [
+    {
+      "name": "release-016",
+      "donor_input": [
+        [
+          5,
+          32
+        ],
+        [
+          1,
+          12
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        66,
+        65,
+        2,
+        64,
+        7,
+        185
+      ]
+    },
+    {
+      "name": "release-048",
+      "donor_input": [
+        [
+          5,
+          152
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        71,
+        8,
+        126,
+        14,
+        1,
+        72
+      ]
+    },
+    {
+      "name": "release-096",
+      "donor_input": [
+        [
+          5,
+          124
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        72,
+        79,
+        52,
+        50,
+        128,
+        340
+      ]
+    },
+    {
+      "name": "release-160",
+      "donor_input": [
+        [
+          2,
+          16
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        70,
+        13,
+        69,
+        14,
+        72,
+        307
+      ]
+    },
+    {
+      "name": "release-224",
+      "donor_input": [
+        [
+          2,
+          16
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        70,
+        14,
+        69,
+        51,
+        152,
+        307
+      ]
+    },
+    {
+      "name": "release-288",
+      "donor_input": [
+        [
+          5,
+          72
+        ],
+        [
+          1,
+          12
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        0,
+        14,
+        83,
+        8,
+        77,
+        200
+      ]
+    },
+    {
+      "name": "left-016",
+      "donor_input": [
+        [
+          8,
+          6
+        ],
+        [
+          0,
+          64
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        65,
+        64,
+        66,
+        41,
+        70,
+        13
+      ]
+    },
+    {
+      "name": "left-048",
+      "donor_input": [
+        [
+          5,
+          26
+        ],
+        [
+          1,
+          12
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        23,
+        57,
+        19,
+        70,
+        51,
+        417
+      ]
+    },
+    {
+      "name": "left-096",
+      "donor_input": [
+        [
+          5,
+          152
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        71,
+        69,
+        72,
+        126,
+        1,
+        412
+      ]
+    },
+    {
+      "name": "left-160",
+      "donor_input": [
+        [
+          5,
+          16
+        ],
+        [
+          9,
+          32
+        ],
+        [
+          1,
+          16
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        19,
+        8,
+        57,
+        37,
+        63,
+        166
+      ]
+    },
+    {
+      "name": "left-224",
+      "donor_input": [
+        [
+          256,
+          6
+        ],
+        [
+          0,
+          24
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        77,
+        57,
+        81,
+        21,
+        20,
+        241
+      ]
+    },
+    {
+      "name": "left-288",
+      "donor_input": [
+        [
+          6,
+          72
+        ],
+        [
+          2,
+          12
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        86,
+        80,
+        83,
+        20,
+        78,
+        104
+      ]
+    },
+    {
+      "name": "alternate-000",
+      "donor_input": [
+        [
+          5,
+          96
+        ]
+      ],
+      "prior_rank": 456,
+      "offered": false,
+      "candidate_indices": [
+        398,
+        437,
+        100,
+        9,
+        406,
+        132
+      ]
+    },
+    {
+      "name": "alternate-016",
+      "donor_input": [
+        [
+          1,
+          96
+        ]
+      ],
+      "prior_rank": 1,
+      "offered": true,
+      "candidate_indices": [
+        100,
+        105,
+        73,
+        377,
+        90,
+        130
+      ]
+    },
+    {
+      "name": "alternate-033",
+      "donor_input": [
+        [
+          6,
+          28
+        ]
+      ],
+      "prior_rank": 18,
+      "offered": false,
+      "candidate_indices": [
+        89,
+        411,
+        438,
+        403,
+        447,
+        180
+      ]
+    },
+    {
+      "name": "alternate-064",
+      "donor_input": [
+        [
+          5,
+          96
+        ]
+      ],
+      "prior_rank": 460,
+      "offered": false,
+      "candidate_indices": [
+        158,
+        58,
+        180,
+        216,
+        317,
+        479
+      ]
+    },
+    {
+      "name": "alternate-112",
+      "donor_input": [
+        [
+          5,
+          28
+        ]
+      ],
+      "prior_rank": 443,
+      "offered": false,
+      "candidate_indices": [
+        437,
+        106,
+        438,
+        439,
+        91,
+        34
+      ]
+    },
+    {
+      "name": "alternate-160",
+      "donor_input": [
+        [
+          5,
+          32
+        ]
+      ],
+      "prior_rank": 47,
+      "offered": false,
+      "candidate_indices": [
+        409,
+        283,
+        402,
+        368,
+        366,
+        148
+      ]
+    },
+    {
+      "name": "alternate-208",
+      "donor_input": [
+        [
+          36,
+          133
+        ],
+        [
+          32,
+          12
+        ]
+      ],
+      "prior_rank": null,
+      "offered": false,
+      "candidate_indices": [
+        411,
+        401,
+        255,
+        454,
+        438,
+        405
+      ]
+    }
+  ]
+}
