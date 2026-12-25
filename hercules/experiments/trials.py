@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
+from queue import SimpleQueue
 
 import numpy as np
 import torch
@@ -30,6 +31,7 @@ class Case:
     kind: str
     ticks: int
     sha256: str
+    anchor: int | None = None
 
 
 def cases(reference, split):
@@ -67,17 +69,18 @@ class Workers:
         self.stack.close()
 
     def run(self, fn, jobs):
-        jobs = list(jobs)
+        # Stage remainders vary from a few moves to hundreds. Let each idle
+        # emulator take the next case, then restore the original report order.
+        queue = SimpleQueue()
+        for item in enumerate(jobs):
+            queue.put(item)
+        for _ in self.games:
+            queue.put(None)
 
-        def process(game, group):
-            return [(idx, fn(game, job)) for idx, job in group]
+        def process(game):
+            return [(idx, fn(game, job)) for idx, job in iter(queue.get, None)]
 
-        tasks = list(enumerate(jobs))
-        groups = [tasks[i :: self.count] for i in range(self.count)]
-        futures = [
-            self.pool.submit(process, game, group)
-            for game, group in zip(self.games, groups, strict=True)
-        ]
+        futures = [self.pool.submit(process, game) for game in self.games]
         # Do not close another thread's emulator if one of the jobs fails.
         wait(futures)
         return [value for _, value in sorted(pair for f in futures for pair in f.result())]
@@ -140,15 +143,23 @@ def compare(reference, step, image, world):
 
 
 def initial(game, ref, case):
-    saved = (ref.folder / f"{case.step}.z").read_bytes()
+    anchor = case.step if case.anchor is None else case.anchor
+    saved = (ref.folder / f"{anchor}.z").read_bytes()
     if hashlib.sha256(saved).hexdigest() != case.sha256:
         raise ValueError("Snapshot integrity error")
     game.resume(zlib.decompress(saved))
+    for i in range(anchor, case.step):
+        game.step(ref.controller.actions[ref.labels[i]].inputs())
+        if not np.array_equal(picture(game), ref.images[i + 1]):
+            raise ValueError("Snapshot diverged before the new disturbance")
     before = ref.meta["rows"][case.step - 1]
     w = measure(game)
     if any(before[k] != v for k, v in {**w.summary(), **w.engine()}.items()):
         raise ValueError("Snapshot does not match the reference")
-    action = ref.controller.actions[ref.labels[case.step]].inputs()
+    return inject(game, ref, case, w, ref.controller.actions[ref.labels[case.step]].inputs())
+
+
+def inject(game, ref, case, before, action):
     if case.kind != "clean":
         action = disturb(action, case.kind, case.ticks)
     status, _ = game.step(action)
@@ -157,7 +168,7 @@ def initial(game, ref, case):
     visible, match, _ = compare(ref, case.step, image, after)
     if case.kind == "clean" and not match:
         raise ValueError("Unperturbed snapshot failed to reproduce the reference")
-    return image, Episode(case, not visible, bool(status.health and after.lives >= w.lives))
+    return image, Episode(case, not visible, bool(status.health and after.lives >= before.lives))
 
 
 @torch.no_grad()

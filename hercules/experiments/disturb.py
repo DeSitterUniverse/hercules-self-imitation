@@ -21,6 +21,10 @@ def disturb(action: Action, kind: str, frames: int) -> Action:
     elif kind == "wrong":
         opposite = LEFT if ticks[0] & RIGHT else RIGHT
         ticks[:frames] = [opposite] * frames
+    elif kind == "reverse":
+        if not all(button & (LEFT | RIGHT) in (LEFT, RIGHT) for button in ticks[:frames]):
+            raise ValueError("Reversal requires one horizontal direction on every changed tick")
+        ticks[:frames] = [button ^ (LEFT | RIGHT) for button in ticks[:frames]]
     else:
         raise ValueError(f"Unknown input fault {kind}")
     return tuple((key, sum(1 for _ in group)) for key, group in groupby(ticks))

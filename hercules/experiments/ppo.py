@@ -12,7 +12,7 @@ from torch.nn import functional as F
 from ..agent.dataset import file_hash
 from ..agent.policy import Controller
 from ..agent.temporal import HISTORY
-from .learning import save
+from .learning import correction_examples, save
 from .trials import Workers, aggregate, cases, logits, rollout
 
 
@@ -46,12 +46,13 @@ def samples(episodes):
     return x, actions, old, rewards, ends
 
 
-def tune(ref, model, output, workers, *, updates=8, batch=20, seed=165):
+def tune(ref, model, output, workers, *, updates=8, batch=20, seed=165, corrections=None):
     if min(updates, batch) < 1:
         raise ValueError("Expected positive PPO batch and update counts")
     torch.manual_seed(seed)
     rng = random.Random(seed)
     c = Controller(model)
+    extra = correction_examples(ref, corrections) if corrections else None
     if (
         c.head is None
         or torch.load(model, map_location="cpu", weights_only=True)["parent"] != ref.fingerprint
@@ -107,6 +108,14 @@ def tune(ref, model, output, workers, *, updates=8, batch=20, seed=165):
                     imitation = F.cross_entropy(
                         distribution(ref.clean.context[replay]).logits, ref.labels[replay]
                     )
+                    if extra is not None:
+                        # Keep successful off-route responses in the imitation
+                        # loss only. They are not samples from the current actor.
+                        ids = torch.randint(len(extra.labels), (len(idx),))
+                        recovery = F.cross_entropy(
+                            distribution(extra.context[ids]).logits, extra.labels[ids]
+                        )
+                        imitation = 0.5 * (imitation + recovery)
                     loss = actor + 0.5 * critic - 0.003 * dist.entropy().mean() + 0.2 * imitation
                     optimizer.zero_grad()
                     loss.backward()
@@ -125,6 +134,8 @@ def tune(ref, model, output, workers, *, updates=8, batch=20, seed=165):
         temperature=temperature,
     )
     # The critic and simulator feedback are training-only.
+    if extra is not None:
+        args.update(corrections=file_hash(Path(corrections)), correction_examples=len(extra.labels))
     scale = save(ref, c.head.eval(), output, **args)
     Path(output).with_suffix(".json").write_text(
         json.dumps(

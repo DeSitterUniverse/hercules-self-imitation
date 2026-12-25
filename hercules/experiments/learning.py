@@ -28,6 +28,9 @@ class Reference:
         self.folder = source.parent
         self.checkpoint = Path(checkpoint)
         self.fingerprint = file_hash(self.checkpoint)
+        model = torch.load(checkpoint, weights_only=True, map_location="cpu")
+        if model["format"] != "vision-v1":
+            raise ValueError("Use an exported vision-v1 CNN as the reference")
         self.controller = Controller(checkpoint)
         if self.controller.head is not None or self.controller.margin:
             raise ValueError("Use the original single-path CNN as the reference")
@@ -69,6 +72,8 @@ def compatible_scale(reference, head):
 
 
 def save(reference, head, path, **description):
+    if file_hash(reference.checkpoint) != reference.fingerprint:
+        raise ValueError("Reference changed during training")
     checkpoint = torch.load(reference.checkpoint, map_location="cpu", weights_only=True)
     scale = compatible_scale(reference, head)
     out = Path(path)
@@ -85,6 +90,21 @@ def save(reference, head, path, **description):
     return scale
 
 
+def correction_examples(reference, path):
+    data = torch.load(path, weights_only=True, map_location="cpu")
+    if reference.meta is None or (data["trace"], data["reference_seed"]) != (
+        reference.meta["trace"],
+        reference.meta["seed"],
+    ):
+        raise ValueError("Correction source does not match the training split")
+    train_sites = {a["step"] for a in reference.meta["anchors"] if a["split"] == "train"}
+    if not set(data["steps"]) <= train_sites:
+        raise ValueError("Recovery data contains a held-out disturbance site")
+    if not len(data["steps"]) == len(data["labels"]) == len(data["context"]):
+        raise ValueError("Missing provenance for recovery examples")
+    return Examples(data["context"], data["labels"])
+
+
 def fit(reference, output, *, corrections=None, epochs=40, seed=154, threads=3):
     """Predict the next move from history, retaining the existing image classifier."""
     if epochs < 1 or threads < 1:
@@ -98,17 +118,9 @@ def fit(reference, output, *, corrections=None, epochs=40, seed=154, threads=3):
     n = len(y)
     extra = 0
     if corrections:
-        data = torch.load(corrections, weights_only=True, map_location="cpu")
-        if reference.meta is None or (data["trace"], data["reference_seed"]) != (
-            reference.meta["trace"],
-            reference.meta["seed"],
-        ):
-            raise ValueError("Correction source does not match the training split")
-        train_sites = {a["step"] for a in reference.meta["anchors"] if a["split"] == "train"}
-        if not set(data["steps"]) <= train_sites:
-            raise ValueError("Recovery data contains a held-out disturbance site")
-        x = torch.cat((x, data["context"]))
-        y = torch.cat((y, data["labels"]))
+        data = correction_examples(reference, corrections)
+        x = torch.cat((x, data.context))
+        y = torch.cat((y, data.labels))
         extra = len(y) - n
     base = reference.network.classify(x[:, -1])
     for epoch in range(epochs):
