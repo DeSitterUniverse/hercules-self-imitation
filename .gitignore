@@ -17,6 +17,7 @@ __pycache__/
 !checkpoints/branches.pt
 !checkpoints/history.pt
 !checkpoints/adapt.pt
+!checkpoints/latent.pt
 !checkpoints/adapt-ppo.pt
 !checkpoints/recovery.pt
 !checkpoints/ppo.pt
