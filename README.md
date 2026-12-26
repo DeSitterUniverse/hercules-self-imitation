@@ -4,11 +4,11 @@
 
 In [four verified runs](docs/RESULTS.md#full-campaign) from power-on, this agent cleared **all ten stages of *Disney’s Hercules* without losing a life**. It learned by imitating its own successful moves, without human demonstrations. During play, it chooses moves from pixels alone.
 
-[![Classic playing stage three, with the active buttons and three grayscale views visible](docs/media/player.png)][highlights]
+![The agent plays all ten stages of Hercules, with its gamepad inputs and grayscale views alongside the action](https://raw.githubusercontent.com/DeSitterUniverse/hercules-self-imitation/7aca162a6bb453ab75888f188db82c548eef8896/docs/media/policy.gif)
 
-[Watch 15 seconds of highlights (GIF, 9.1 MB)][highlights] · [Play on Windows](#play-on-windows) · [Results and limitations](docs/RESULTS.md)
+*Highlights from all ten stages of one uninterrupted game, shown at 2× speed. Orange buttons show what the agent presses.*
 
-[highlights]: https://raw.githubusercontent.com/DeSitterUniverse/hercules-self-imitation/7aca162a6bb453ab75888f188db82c548eef8896/docs/media/policy.gif
+[Play on Windows](#play-on-windows) · [View a still](docs/media/player.png) · [Results and limitations](docs/RESULTS.md)
 
 ## How it learned
 
@@ -16,18 +16,26 @@ In [four verified runs](docs/RESULTS.md#full-campaign) from power-on, this agent
 2. [**Imitate.**](hercules/agent/policy.py) The agent pairs images from a successful run with the moves that followed. A convolutional neural network (CNN) learns to choose among 492 timed gamepad commands.
 3. [**Recover.**](hercules/experiments/adapt.py) A gated recurrent unit (GRU) learns to adjust the CNN’s scores using shifted images and examples of successful recoveries after input errors.
 
-```mermaid
-flowchart LR
-    A["3 grayscale views<br/>64 × 48 each"] --> B["Shared CNN"]
-    B -->|Both modes| D["Move scores"]
-    B -->|Adaptive only| C["GRU over past views"]
-    C -->|Correction| D
-    D --> E["Gamepad input"]
-```
-
 ## Classic and Adaptive
 
-Both modes share [one checkpoint](checkpoints/adapt.pt). **Classic** uses the CNN alone and runs by default. **Adaptive** adds visual memory to help [recover from mistakes](docs/RESULTS.md#recovery-near-a-known-mistake).
+Both modes share [one checkpoint](checkpoints/adapt.pt). **Classic** runs by default. **Adaptive** also uses [visual memory](hercules/agent/temporal.py) from the previous six decisions to help [recover from mistakes](docs/RESULTS.md#recovery-near-a-known-mistake).
+
+```mermaid
+flowchart LR
+    accTitle: How Hercules chooses a move
+    accDescr: The CNN scores 492 moves from three grayscale views. Classic uses those scores directly. Adaptive adds a correction from earlier views. Both play the highest-scoring move.
+    view("<b>Screen</b><br/>3 grayscale views<br/>64 × 48 each"):::shared --> cnn("<b>Shared CNN</b><br/>Score 492<br/>timed moves"):::shared
+    cnn --> classic("<b>Classic · 3 views</b><br/>Use CNN scores directly"):::classic
+    cnn --> adapt("<b>Adaptive · 9 views</b><br/>Add GRU corrections"):::adaptive
+    classic --> play("<b>Gamepad</b><br/>Play the move with<br/>the highest score"):::shared
+    adapt --> play
+
+    classDef shared fill:#21354a,stroke:#7890a9,color:#ffffff
+    classDef classic fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:2px
+    classDef adaptive fill:#ffedd5,stroke:#ea730e,color:#7c2d12,stroke-width:2px
+```
+
+One [jump](hercules/agent/moves.py) holds **Right + Jump** for 24 frames, then **Right** for 12. When the move ends, the agent takes a new screenshot and scores the moves again.
 
 | Mode | Active parameters | Recent views | Campaign stages | Unfamiliar starts cleared |
 | --- | ---: | ---: | ---: | ---: |
