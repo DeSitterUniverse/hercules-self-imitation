@@ -18,16 +18,16 @@ In [four verified runs](docs/RESULTS.md#full-campaign) from power-on, this agent
 
 ## Classic and Adaptive
 
-Both modes share [one checkpoint](checkpoints/adapt.pt). **Classic** runs by default. **Adaptive** also uses [visual memory](hercules/agent/temporal.py) from the previous six decisions to help [recover from mistakes](docs/RESULTS.md#recovery-near-a-known-mistake).
+Both modes share [one checkpoint](checkpoints/adapt.pt). **Classic** runs by default and uses the CNN scores directly. **Adaptive** adjusts those scores using [visual memory](hercules/agent/temporal.py) from the previous six decisions to help [recover from mistakes](docs/RESULTS.md#recovery-near-a-known-mistake).
 
 ```mermaid
 flowchart LR
     accTitle: How Hercules chooses a move
     accDescr: The CNN scores 492 moves from three grayscale views. Classic uses those scores directly. Adaptive adds a correction from earlier views. Both play the highest-scoring move.
-    view("<b>Screen</b><br/>3 grayscale views<br/>64 × 48 each"):::shared --> cnn("<b>Shared CNN</b><br/>Score 492<br/>timed moves"):::shared
-    cnn --> classic("<b>Classic · 3 views</b><br/>Use CNN scores directly"):::classic
-    cnn --> adapt("<b>Adaptive · 9 views</b><br/>Add GRU corrections"):::adaptive
-    classic --> play("<b>Gamepad</b><br/>Play the move with<br/>the highest score"):::shared
+    view("<b>Screen</b><br/>3 grayscale<br/>64 × 48 views"):::shared --> cnn("<b>Shared CNN</b><br/>Score 492<br/>timed moves"):::shared
+    cnn --> classic("<b>Classic</b><br/>CNN scores<br/>from 3 views"):::classic
+    cnn --> adapt("<b>Adaptive</b><br/>CNN + GRU<br/>across 9 views"):::adaptive
+    classic --> play("<b>Gamepad</b><br/>Play the move<br/>ranked first"):::shared
     adapt --> play
 
     classDef shared fill:#21354a,stroke:#7890a9,color:#ffffff
